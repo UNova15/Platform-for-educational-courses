@@ -18,7 +18,7 @@ const MAX_CODE_ATTEMPTS = 5;
 const RESEND_INTERVALS_SECONDS = [60, 300, 600, 900, 3600];
 
 function RegistrationForm({ onClose, onSwitchToLogin }) {
-  const [screen, setScreen] = useState('form'); // 'form' | 'code'
+  const [screen, setScreen] = useState('form'); 
   const [login, setLogin] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -104,7 +104,7 @@ function RegistrationForm({ onClose, onSwitchToLogin }) {
 
     setIsSubmitting(true);
     try {
-      await registerUser({ login: trimmedLogin, email: trimmedEmail, password });
+      await registerUser({ username: trimmedLogin, email: trimmedEmail, password });
       setCodeSentAt(Date.now());
       setResendCount(0);
       setFailedAttempts(0);
