@@ -7,7 +7,7 @@ const VISIBLE_CATEGORIES_COUNT = 5;
 const INITIAL_COURSES_LIMIT = 10;
 const COURSES_LOAD_STEP = 10;
 
-function HomePage() {
+function HomePage({onOpenLogin}) {
   const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCategoryTag, setSelectedCategoryTag] = useState(null);
@@ -32,7 +32,7 @@ function HomePage() {
   }, []);
 
   function handleJoinClick() {
-    console.log('Открыть модальное окно авторизации');
+    onOpenLogin(true);
   }
 
   function handleScrollToCourses() {

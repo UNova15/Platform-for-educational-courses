@@ -11,6 +11,8 @@ import LoginModal from './components/modals/LoginModal/LoginModal';
 import RegistrationModal from './components/modals/RegistrationModal/RegistrationModal';
 import PasswordResetModal from './components/modals/PasswordResetModal/PasswordResetModal';
 import Container from './components/layout/Container/Container';
+import CourseCreatePage from './pages/CourseCreatePage/CourseCreatePage';
+import CourseEditorPage from './pages/CourseEditorPage/CourseEditorPage';
 
 function App() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -53,17 +55,16 @@ function App() {
     <BrowserRouter>
       <div className="app" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Header onLoginClick={handleOpenLoginModal} />
-
-        <main style={{ flex: 1 }}>
-          <Container>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/stats" element={<CourseStatistics />} />
-              <Route path="/program" element={<CourseProgram />} />
-              <Route path="/lesson" element={<LessonPlayer />} />
-            </Routes>
-          </Container>
+        <main>
+          <Routes>
+            <Route path="/course/create" element={<CourseCreatePage />} />
+            <Route path="/" element={<HomePage onOpenLogin={handleOpenLoginModal}/>} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/stats" element={<CourseStatistics />} />
+            <Route path="/program" element={<CourseProgram />} />
+            <Route path="/lesson" element={<LessonPlayer />} />
+            <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
+          </Routes>
         </main>
 
         <Footer />
