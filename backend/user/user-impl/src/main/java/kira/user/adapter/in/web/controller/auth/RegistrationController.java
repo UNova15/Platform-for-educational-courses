@@ -23,7 +23,7 @@ class RegistrationController {
     @PostMapping("/registration")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registration(@RequestBody @Valid RegistrationCommand request) {
-        var username = Username.of(request.username());
+        var username = Username.of(request.login());
         var password = RawPassword.of(request.password());
         var email = Email.of(request.email());
 

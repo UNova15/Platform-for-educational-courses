@@ -10,9 +10,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegistrationCommand(
-        @NotBlank(message = "The username cannot be empty")
-        @Size(min = MIN_LOGIN_LENGTH, max = MAX_LOGIN_LENGTH, message = "The username has an incorrect length")
-        String username,
+        @NotBlank(message = "The login cannot be empty")
+        @Size(min = MIN_LOGIN_LENGTH, max = MAX_LOGIN_LENGTH, message = "The login has an incorrect length")
+        String login,
 
         @NotBlank(message = "The email cannot be empty") @Email(message = "Incorrect email format")
         String email,
