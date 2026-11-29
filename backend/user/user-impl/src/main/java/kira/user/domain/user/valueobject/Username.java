@@ -18,15 +18,15 @@ public class Username {
 
     private final String value;
 
-    public static Username of(String login) {
-        if (login == null || login.isBlank()) {
-            throw new ValueObjectValidationException("Empty data to create username");
+    public static Username of(String username) {
+        if (username == null || username.isBlank()) {
+            throw new ValueObjectValidationException("Empty data to create login");
         }
 
-        if (login.length() < MIN_LOGIN_LENGTH || login.length() > MAX_LOGIN_LENGTH) {
+        if (username.length() < MIN_LOGIN_LENGTH || username.length() > MAX_LOGIN_LENGTH) {
             throw new LengthViolationException(
-                    "Incorrect username length", login.length(), MIN_LOGIN_LENGTH, MAX_LOGIN_LENGTH);
+                    "Incorrect login length", username.length(), MIN_LOGIN_LENGTH, MAX_LOGIN_LENGTH);
         }
-        return new Username(login);
+        return new Username(username);
     }
 }

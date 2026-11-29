@@ -47,7 +47,7 @@ class RegistrationService implements RegistrationUseCase {
     @Override
     public void registration(Username username, Email email, RawPassword password) {
         if (userLoadPort.isExistsUserByUsername(username)) {
-            throw new ResourceAlreadyExist(AuthAggregateType.USER).withContext("username", username.value());
+            throw new ResourceAlreadyExist(AuthAggregateType.USER).withContext("login", username.value());
         }
         if (userLoadPort.isExistsUserByEmail(email)) {
             throw new ResourceAlreadyExist(AuthAggregateType.USER).withContext("email", email.value());
