@@ -1,6 +1,4 @@
-package kira.infrastructure.accesstoken;
-
-import kira.infrastructure.api.TokenPayload;
+package kira.infrastructure.api;
 
 public interface AccessTokenDecoder {
     TokenPayload parseAccessToken(String token);

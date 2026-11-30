@@ -1,4 +1,4 @@
-package kira.infrastructure.web;
+package kira.infrastructure.exceptionhandling;
 
 import common.application.exception.ResourceAccessDeniedException;
 import common.application.exception.ResourceNotFoundException;
