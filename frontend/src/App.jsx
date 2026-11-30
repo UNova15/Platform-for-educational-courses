@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { getAccount } from './api/profile';
 import Header from './components/layout/Header/Header';
 import Footer from './components/layout/Footer/Footer';
 import Profile from './pages/Profile';
@@ -13,6 +14,7 @@ import PasswordResetModal from './components/modals/PasswordResetModal/PasswordR
 import Container from './components/layout/Container/Container';
 
 function App() {
+  const account = getAccount();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isRegistrationModalOpen, setIsRegistrationModalOpen] = useState(false);
   const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
@@ -52,16 +54,25 @@ function App() {
   return (
     <BrowserRouter>
       <div className="app" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-        <Header onLoginClick={handleOpenLoginModal} />
+        <Header account={account} onLoginClick={handleOpenLoginModal} />
 
         <main style={{ flex: 1 }}>
           <Container>
             <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/stats" element={<CourseStatistics />} />
-              <Route path="/program" element={<CourseProgram />} />
-              <Route path="/lesson" element={<LessonPlayer />} />
+              <Route
+                path="/"
+                element={<HomePage account={account} onLoginClick={handleOpenLoginModal} />}
+              />
+              <Route path="/profile" element={<Profile onLoginClick={handleOpenLoginModal} />} />
+              <Route path="/stats/:courseId" element={<CourseStatistics />} />
+              <Route
+                path="/program/:courseId/:mode?"
+                element={<CourseProgram account={account} onLoginClick={handleOpenLoginModal} />}
+              />
+              <Route path="/lesson/:courseId/:kind/:itemId" element={<LessonPlayer />} />
+              {['/stats', '/program', '/lesson'].map((path) => (
+                <Route key={path} path={path} element={<Navigate to="/profile" replace />} />
+              ))}
             </Routes>
           </Container>
         </main>

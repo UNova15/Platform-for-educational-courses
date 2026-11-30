@@ -8,17 +8,17 @@ export function loginUser({ email, password }) {
 export function registerUser({ login, email, password }) {
   return request('/auth/registration', {
     method: 'POST',
-    body: JSON.stringify({ login, email, password }),
+    body: JSON.stringify({ username: login, email, password }),
   });
 }
 export function confirmRegistrationCode({ email, code }) {
-  return request('/auth/registration/confirm', {
+  return request('/auth/registration/code', {
     method: 'POST',
     body: JSON.stringify({ email, code }),
   });
 }
 export function resendRegistrationCode({ email }) {
-  return request('/auth/registration/resend', {
+  return request('/auth/code/repetition', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });

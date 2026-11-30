@@ -6,6 +6,7 @@ import {
   confirmRegistrationCode,
   resendRegistrationCode,
 } from '../../../api/authApi';
+import { saveAccountSession } from '../../../api/profile';
 import { UserIcon, MailIcon, LockIcon, EyeOpenIcon, EyeClosedIcon } from '../shared/icons';
 import { useCountdown, formatCountdown } from '../../../hooks/useCountdown';
 import logoImage from '../../../assets/icons/logo-modals.svg';
@@ -143,7 +144,7 @@ function RegistrationForm({ onClose, onSwitchToLogin }) {
       const token = data ? data.accessToken || data.token : null;
 
       if (token) {
-        localStorage.setItem('accessToken', token);
+        saveAccountSession(token, email.trim(), new Date().toISOString());
       }
       onClose();
       if (token) {

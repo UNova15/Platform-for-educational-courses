@@ -427,3 +427,109 @@
     background: var(--color-primary-hover);
   }
 }
+
+.profile-page {
+  min-height: 72vh;
+
+  .profile-courses {
+    margin-top: 54px;
+  }
+
+  .my-courses-grid {
+    margin-bottom: 18px;
+  }
+
+  .card-image {
+    background: #d5c7f6;
+  }
+
+  .card-title {
+    min-height: 0;
+  }
+
+  .course-card:hover,
+  .card-title a:hover,
+  .tag:hover {
+    color: var(--color-primary);
+  }
+
+  .progress-bar-bg {
+    margin-bottom: 0;
+  }
+
+  .btn-main-action {
+    margin: 8px 0 0;
+  }
+}
+
+.profile-avatar-large {
+  display: grid;
+  place-items: center;
+  background: #a480ef;
+  color: white;
+  font-size: 64px;
+}
+
+@media (max-width: 800px) {
+  .profile-top-section {
+    flex-direction: column;
+  }
+
+  .stats-grid {
+    width: 100%;
+  }
+
+  .profile-page .my-courses-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+.profile-page {
+  .stat-card {
+    border: 1px solid var(--color-border);
+  }
+
+  .profile-contact-list {
+    display: grid;
+    gap: 12px;
+    font-size: 14px;
+
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+    }
+
+    dt {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    dd {
+      color: var(--color-text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    svg {
+      width: 16px;
+      height: 16px;
+      stroke-width: 1.5;
+    }
+  }
+
+  .tags-row .tag {
+    min-width: 120px;
+    text-align: center;
+    background: var(--color-bg-card);
+  }
+}
+
+@media (max-width: 550px) {
+  .profile-page .user-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px;
+  }
+}
