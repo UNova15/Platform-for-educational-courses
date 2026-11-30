@@ -1,15 +1,14 @@
-const API_BASE_URL = '/api';
+const BASE_URL = '/api';
 
 export async function request(path, options = {}) {
-  const token = localStorage.getItem('accessToken');
+  const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
   const headers = {
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
 
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
   const body = await response.text();
 
   if (!response.ok) {
@@ -32,5 +31,6 @@ export async function request(path, options = {}) {
     throw error;
   }
 
-  return body ? JSON.parse(body) : null;
+  const contentType = response.headers.get('content-type') ?? '';
+  return body && contentType.includes('json') ? JSON.parse(body) : null;
 }

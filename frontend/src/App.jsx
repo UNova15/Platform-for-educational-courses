@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom';
 import { getAccount } from './api/profile';
 import Header from './components/layout/Header/Header';
 import Footer from './components/layout/Footer/Footer';
@@ -12,6 +12,8 @@ import LoginModal from './components/modals/LoginModal/LoginModal';
 import RegistrationModal from './components/modals/RegistrationModal/RegistrationModal';
 import PasswordResetModal from './components/modals/PasswordResetModal/PasswordResetModal';
 import Container from './components/layout/Container/Container';
+import CourseCreatePage from './pages/CourseCreatePage/CourseCreatePage';
+import CourseEditorPage from './pages/CourseEditorPage/CourseEditorPage';
 
 function App() {
   const account = getAccount();
@@ -57,8 +59,16 @@ function App() {
         <Header account={account} onLoginClick={handleOpenLoginModal} />
 
         <main style={{ flex: 1 }}>
-          <Container>
-            <Routes>
+          <Routes>
+            <Route path="/course/create" element={<CourseCreatePage />} />
+            <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
+            <Route
+              element={
+                <Container>
+                  <Outlet />
+                </Container>
+              }
+            >
               <Route
                 path="/"
                 element={<HomePage account={account} onLoginClick={handleOpenLoginModal} />}
@@ -73,8 +83,8 @@ function App() {
               {['/stats', '/program', '/lesson'].map((path) => (
                 <Route key={path} path={path} element={<Navigate to="/profile" replace />} />
               ))}
-            </Routes>
-          </Container>
+            </Route>
+          </Routes>
         </main>
 
         <Footer />

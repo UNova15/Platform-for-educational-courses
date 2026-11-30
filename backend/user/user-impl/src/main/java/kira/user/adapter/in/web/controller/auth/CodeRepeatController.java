@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/auth/code/repetition")
+@RequestMapping("/auth/code/resend")
 @RequiredArgsConstructor
 public class CodeRepeatController {
     private final ResendCodeUseCase resendService;
