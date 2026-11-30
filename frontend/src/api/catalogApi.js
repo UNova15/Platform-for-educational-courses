@@ -1,8 +1,3 @@
 import { request } from './apiClient';
-
-export function getCatalogCourses() {
-  return request('/catalog');
-}
-export function getCourseDetails(courseId) {
-  return request(`/catalog/${courseId}`);
-}
+export const getCatalogCourses = () => request('/catalog');
+export const getCatalogCourseById = (courseId) => request(`/catalog/${courseId}`);
