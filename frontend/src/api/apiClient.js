@@ -1,36 +1,42 @@
-const API_BASE_URL = '/api';
+const BASE_URL = '/api';
 
-export async function request(path, options = {}) {
-  const token = localStorage.getItem('accessToken');
+export async function request(endpoint, options = {}) {
+  const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const config = {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+    headers,
+  };
+
+  const response = await fetch(`${BASE_URL}${endpoint}`, config);
 
   if (!response.ok) {
-    let backendMessage = '';
+    let errorMessage = `Статус ${response.status}`;
     try {
       const errorData = await response.json();
-      
-      backendMessage =
-        errorData?.message || errorData?.detail || errorData?.error || '';
+      if (errorData) {
+        errorMessage = errorData.detail || errorData.message || JSON.stringify(errorData);
+      }
     } catch {
-
+      errorMessage = response.statusText || errorMessage;
     }
-
-    const error = new Error(`Статус ${response.status}`);
-    error.status = response.status;
-    error.backendMessage = backendMessage;
-    throw error;
+    throw new Error(errorMessage);
   }
 
   if (response.status === 204) {
     return null;
   }
 
-  return response.json();
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
+    return await response.json();
+  }
+
+  return null;
 }

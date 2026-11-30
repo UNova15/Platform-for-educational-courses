@@ -1,6 +1,5 @@
 import { request } from './apiClient';
 
-
 export function createCourse({ title, description, tag }) {
   return request('/courses', {
     method: 'POST',
@@ -33,7 +32,6 @@ export function archiveCourse(courseId) {
   });
 }
 
-
 export function createModule(courseId, { title, description, orderIndex = 0 }) {
   return request(`/courses/${courseId}/modules`, {
     method: 'POST',
@@ -60,8 +58,10 @@ export function publishModule(moduleId) {
   });
 }
 
-
-export function createLesson(moduleId, { title, content, type = 'TEXT', orderIndex = 0, mandatory = true }) {
+export function createLesson(
+  moduleId,
+  { title, content, type = 'TEXT', orderIndex = 0, mandatory = true }
+) {
   return request(`/modules/${moduleId}/lessons`, {
     method: 'POST',
     body: JSON.stringify({ title, content, type, orderIndex, mandatory }),
@@ -86,7 +86,6 @@ export function publishLesson(lessonId) {
     method: 'POST',
   });
 }
-
 
 export function createTest(moduleId, testData) {
   return request(`/modules/${moduleId}/tests`, {

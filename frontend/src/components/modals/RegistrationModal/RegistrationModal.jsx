@@ -18,7 +18,7 @@ const MAX_CODE_ATTEMPTS = 5;
 const RESEND_INTERVALS_SECONDS = [60, 300, 600, 900, 3600];
 
 function RegistrationForm({ onClose, onSwitchToLogin }) {
-  const [screen, setScreen] = useState('form'); 
+  const [screen, setScreen] = useState('form');
   const [login, setLogin] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

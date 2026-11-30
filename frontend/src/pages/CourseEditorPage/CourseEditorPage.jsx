@@ -358,9 +358,7 @@ export default function CourseEditorPage() {
 
   function handleTestFieldChange(tempId, field, value) {
     setTests((prev) =>
-      prev.map((item) =>
-        item.tempId === tempId ? { ...item, [field]: value, error: '' } : item
-      )
+      prev.map((item) => (item.tempId === tempId ? { ...item, [field]: value, error: '' } : item))
     );
   }
 
@@ -390,9 +388,7 @@ export default function CourseEditorPage() {
     setTests((prev) =>
       prev.map((item) => {
         if (item.tempId !== testTempId) return item;
-        const nextOptions = item.options.map((opt) =>
-          opt.id === optId ? { ...opt, text } : opt
-        );
+        const nextOptions = item.options.map((opt) => (opt.id === optId ? { ...opt, text } : opt));
         return { ...item, options: nextOptions };
       })
     );
@@ -434,9 +430,7 @@ export default function CourseEditorPage() {
     if (!test.title.trim()) {
       setTests((prev) =>
         prev.map((t) =>
-          t.tempId === test.tempId
-            ? { ...t, error: 'Незаполнено обязательное поле: Название' }
-            : t
+          t.tempId === test.tempId ? { ...t, error: 'Незаполнено обязательное поле: Название' } : t
         )
       );
       return;
@@ -464,9 +458,7 @@ export default function CourseEditorPage() {
       const res = await createTest(activeModuleId, payload);
       const createdId = res.testId || res.id || test.tempId;
       setTests((prev) =>
-        prev.map((item) =>
-          item.tempId === test.tempId ? { ...item, id: createdId } : item
-        )
+        prev.map((item) => (item.tempId === test.tempId ? { ...item, id: createdId } : item))
       );
     } catch (err) {
       console.error(err);
@@ -503,9 +495,7 @@ export default function CourseEditorPage() {
       }
       await publishTest(targetId);
       setTests((prev) =>
-        prev.map((item) =>
-          item.tempId === test.tempId ? { ...item, id: targetId } : item
-        )
+        prev.map((item) => (item.tempId === test.tempId ? { ...item, id: targetId } : item))
       );
     } catch (err) {
       console.error(err);
@@ -542,11 +532,7 @@ export default function CourseEditorPage() {
     <div className={styles.container}>
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Редактирование курса</h1>
-        <button
-          type="button"
-          className={styles.backButton}
-          onClick={handleBackClick}
-        >
+        <button type="button" className={styles.backButton} onClick={handleBackClick}>
           Назад
         </button>
       </div>
@@ -557,9 +543,7 @@ export default function CourseEditorPage() {
             <button
               key={tab}
               type="button"
-              className={`${styles.tabButton} ${
-                activeTab === tab ? styles.tabActive : ''
-              }`}
+              className={`${styles.tabButton} ${activeTab === tab ? styles.tabActive : ''}`}
               onClick={() => handleTabChange(tab)}
             >
               {tab}
@@ -569,11 +553,7 @@ export default function CourseEditorPage() {
 
         {activeTab === 'Модуль' && (
           <div className={styles.tabContent}>
-            <button
-              type="button"
-              className={styles.addPillButton}
-              onClick={handleOpenAddModule}
-            >
+            <button type="button" className={styles.addPillButton} onClick={handleOpenAddModule}>
               + Добавить модуль
             </button>
 
@@ -655,9 +635,7 @@ export default function CourseEditorPage() {
                     onChange={handleModuleTitleChange}
                     className={`${styles.input} ${moduleError ? styles.hasError : ''}`}
                   />
-                  {moduleError && (
-                    <span className={styles.errorText}>{moduleError}</span>
-                  )}
+                  {moduleError && <span className={styles.errorText}>{moduleError}</span>}
                 </div>
 
                 <div className={styles.field}>
@@ -704,9 +682,7 @@ export default function CourseEditorPage() {
           <div className={styles.tabContent}>
             <div className={styles.selectWrapper}>
               <select
-                className={`${styles.select} ${
-                  !selectedModuleId ? styles.isPlaceholder : ''
-                }`}
+                className={`${styles.select} ${!selectedModuleId ? styles.isPlaceholder : ''}`}
                 value={selectedModuleId}
                 onChange={handleSelectModule}
               >
@@ -721,11 +697,7 @@ export default function CourseEditorPage() {
               </select>
             </div>
 
-            <button
-              type="button"
-              className={styles.addPillButton}
-              onClick={handleOpenAddLesson}
-            >
+            <button type="button" className={styles.addPillButton} onClick={handleOpenAddLesson}>
               + Добавить урок
             </button>
 
@@ -807,15 +779,11 @@ export default function CourseEditorPage() {
                       <input
                         type="text"
                         placeholder="Название урока"
-                        className={`${styles.input} ${
-                          lessonError ? styles.hasError : ''
-                        }`}
+                        className={`${styles.input} ${lessonError ? styles.hasError : ''}`}
                         value={lessonTitle}
                         onChange={handleLessonTitleChange}
                       />
-                      {lessonError && (
-                        <span className={styles.errorText}>{lessonError}</span>
-                      )}
+                      {lessonError && <span className={styles.errorText}>{lessonError}</span>}
                     </div>
 
                     <div className={styles.field}>
@@ -876,9 +844,7 @@ export default function CourseEditorPage() {
           <div className={styles.tabContent}>
             <div className={styles.selectWrapper}>
               <select
-                className={`${styles.select} ${
-                  !selectedLessonId ? styles.isPlaceholder : ''
-                }`}
+                className={`${styles.select} ${!selectedLessonId ? styles.isPlaceholder : ''}`}
                 value={selectedLessonId}
                 onChange={handleSelectLesson}
               >
@@ -893,11 +859,7 @@ export default function CourseEditorPage() {
               </select>
             </div>
 
-            <button
-              type="button"
-              className={styles.addPillButton}
-              onClick={handleAddTestCard}
-            >
+            <button type="button" className={styles.addPillButton} onClick={handleAddTestCard}>
               + Добавить тест
             </button>
 
@@ -935,21 +897,13 @@ export default function CourseEditorPage() {
                         <input
                           type="text"
                           placeholder="Название теста"
-                          className={`${styles.input} ${
-                            test.error ? styles.hasError : ''
-                          }`}
+                          className={`${styles.input} ${test.error ? styles.hasError : ''}`}
                           value={test.title}
                           onChange={(e) =>
-                            handleTestFieldChange(
-                              test.tempId,
-                              'title',
-                              e.target.value
-                            )
+                            handleTestFieldChange(test.tempId, 'title', e.target.value)
                           }
                         />
-                        {test.error && (
-                          <span className={styles.errorText}>{test.error}</span>
-                        )}
+                        {test.error && <span className={styles.errorText}>{test.error}</span>}
                       </div>
 
                       <div className={styles.field}>
@@ -959,11 +913,7 @@ export default function CourseEditorPage() {
                           className={styles.textarea}
                           value={test.description}
                           onChange={(e) =>
-                            handleTestFieldChange(
-                              test.tempId,
-                              'description',
-                              e.target.value
-                            )
+                            handleTestFieldChange(test.tempId, 'description', e.target.value)
                           }
                         />
                       </div>
@@ -1003,9 +953,7 @@ export default function CourseEditorPage() {
                             <input
                               type="checkbox"
                               checked={test.type === 'SINGLE'}
-                              onChange={() =>
-                                handleTestTypeChange(test.tempId, 'SINGLE')
-                              }
+                              onChange={() => handleTestTypeChange(test.tempId, 'SINGLE')}
                               className={styles.checkboxInput}
                             />
                             <span>Один вариант ответа</span>
@@ -1015,9 +963,7 @@ export default function CourseEditorPage() {
                             <input
                               type="checkbox"
                               checked={test.type === 'MULTIPLE'}
-                              onChange={() =>
-                                handleTestTypeChange(test.tempId, 'MULTIPLE')
-                              }
+                              onChange={() => handleTestTypeChange(test.tempId, 'MULTIPLE')}
                               className={styles.checkboxInput}
                             />
                             <span>Несколько вариантов ответа</span>
@@ -1038,16 +984,9 @@ export default function CourseEditorPage() {
                               <button
                                 type="button"
                                 className={`${styles.customChoiceButton} ${
-                                  test.type === 'SINGLE'
-                                    ? styles.radioCircle
-                                    : styles.checkSquare
+                                  test.type === 'SINGLE' ? styles.radioCircle : styles.checkSquare
                                 } ${opt.isCorrect ? styles.choiceSelected : ''}`}
-                                onClick={() =>
-                                  handleToggleTestOptionCorrect(
-                                    test.tempId,
-                                    opt.id
-                                  )
-                                }
+                                onClick={() => handleToggleTestOptionCorrect(test.tempId, opt.id)}
                               >
                                 {opt.isCorrect && (
                                   <svg
@@ -1069,20 +1008,14 @@ export default function CourseEditorPage() {
                                 className={styles.optionInput}
                                 value={opt.text}
                                 onChange={(e) =>
-                                  handleTestOptionTextChange(
-                                    test.tempId,
-                                    opt.id,
-                                    e.target.value
-                                  )
+                                  handleTestOptionTextChange(test.tempId, opt.id, e.target.value)
                                 }
                               />
 
                               <button
                                 type="button"
                                 className={styles.optionDeleteBtn}
-                                onClick={() =>
-                                  handleDeleteTestOption(test.tempId, opt.id)
-                                }
+                                onClick={() => handleDeleteTestOption(test.tempId, opt.id)}
                               >
                                 <svg
                                   width="20"

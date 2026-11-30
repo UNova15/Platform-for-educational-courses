@@ -48,7 +48,7 @@ export default function CourseCreatePage() {
       const payload = {
         title: title.trim(),
         description: description.trim(),
-        tag: tag
+        tag: tag,
       };
 
       const result = await createCourse(payload);
@@ -73,11 +73,7 @@ export default function CourseCreatePage() {
           <h1 className={styles.pageTitle}>Создание курса</h1>
           <span className={styles.draftBadge}>Черновик</span>
         </div>
-        <button
-          type="button"
-          className={styles.backButton}
-          onClick={handleBack}
-        >
+        <button type="button" className={styles.backButton} onClick={handleBack}>
           Назад
         </button>
       </header>

@@ -126,11 +126,7 @@ const Profile = () => {
               </div>
             </div>
             <div className="create-course-action">
-              <button
-                type="button"
-                className="btn-create-course"
-                onClick={handleCreateCourseClick}
-              >
+              <button type="button" className="btn-create-course" onClick={handleCreateCourseClick}>
                 Создать курс
               </button>
             </div>
