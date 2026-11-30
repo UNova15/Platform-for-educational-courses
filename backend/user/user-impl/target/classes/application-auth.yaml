@@ -1,0 +1,15 @@
+app:
+  web:
+    cookie-ttl: ${COOKIE_TTL}
+
+  tokens:
+    refresh:
+      refresh-token-length: ${REFRESH_TOKEN_LENGTH}
+
+spring:
+  data:
+    redis:
+      host: ${CACHE_HOST}
+      port: ${CACHE_PORT}
+      password: ${CACHE_PASSWORD}
+      timeout: 2s

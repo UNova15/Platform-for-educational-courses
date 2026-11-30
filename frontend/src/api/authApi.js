@@ -6,11 +6,10 @@ export function loginUser({ email, password }) {
     body: JSON.stringify({ email, password }),
   });
 }
-
-export function registerUser({ login, email, password }) {
+export function registerUser({ username, email, password }) {
   return request('/auth/registration', {
     method: 'POST',
-    body: JSON.stringify({ login, email, password }),
+    body: JSON.stringify({ username, email, password }),
   });
 }
 

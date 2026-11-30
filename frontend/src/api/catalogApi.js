@@ -1,4 +1,5 @@
 import { request } from './apiClient';
+
 export function getCatalogCourses() {
   return request('/catalog');
 }
