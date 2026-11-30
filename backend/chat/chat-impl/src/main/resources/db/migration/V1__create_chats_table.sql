@@ -1,4 +1,4 @@
-CREATE TABLE chats
+CREATE TABLE chat.chats
 (
     id         BIGSERIAL NOT NULL PRIMARY KEY,
     course_id  BIGINT    NOT NULL,
