@@ -6,6 +6,10 @@ html {
   scroll-behavior: smooth;
 }
 
+.app:has(.profile-page, .program-page, .stats-page, .lesson-layout) {
+  background: #f5f7f9;
+}
+
 .app {
   min-height: 100vh;
   display: flex;

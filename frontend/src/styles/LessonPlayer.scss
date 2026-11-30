@@ -348,3 +348,63 @@
     }
   }
 }
+
+.lesson-layout {
+  min-height: 72vh;
+
+  .lesson-main {
+    min-width: 0;
+  }
+
+  .lesson-sidebar {
+    align-self: stretch;
+  }
+
+  .sidebar-lesson {
+    display: block;
+    font-size: 13px;
+  }
+
+  .lesson-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .lesson-nav {
+    flex-wrap: wrap;
+    gap: 12px;
+
+    > :last-child {
+      margin-left: auto;
+    }
+  }
+
+  .test-block .options {
+    border: 0;
+
+    input[type='checkbox'] {
+      accent-color: var(--color-primary);
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+@media (max-width: 800px) {
+  .lesson-layout {
+    flex-direction: column;
+
+    .lesson-sidebar {
+      width: 100%;
+    }
+
+    .lesson-main {
+      width: 100%;
+    }
+  }
+}

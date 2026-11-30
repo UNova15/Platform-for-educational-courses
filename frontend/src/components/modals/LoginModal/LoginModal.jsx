@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../../ui/Modal/Modal';
 import { loginUser } from '../../../api/authApi';
+import { saveAccountSession } from '../../../api/profile';
 import { MailIcon, LockIcon, EyeOpenIcon, EyeClosedIcon } from '../shared/icons';
 import logoImage from '../../../assets/icons/logo-modals.svg';
 import authStyles from '../shared/auth.module.scss';
@@ -59,7 +60,7 @@ function LoginModal({ isOpen, onClose, onSwitchToRegistration, onSwitchToPasswor
         return;
       }
 
-      localStorage.setItem('accessToken', token);
+      saveAccountSession(token, trimmedEmail);
       onClose();
       navigate('/profile');
     } catch {

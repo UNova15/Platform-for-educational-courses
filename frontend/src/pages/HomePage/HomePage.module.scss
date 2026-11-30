@@ -233,43 +233,103 @@
 
 .coursesGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 28px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 24px;
 }
 
 .courseCard {
-  background-color: var(--color-bg-card, #ffffff);
-  border-radius: 24px;
-  height: 300px;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  text-align: center;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  cursor: pointer;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  --cover-start: #a780fa;
+  --cover-end: #4b25ad;
+  --course-accent: #5430a7;
 
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+  min-width: 0;
+  background: white;
+  border: 1px solid #e1d8f5;
+  border-radius: 22px;
+  box-shadow: 0 8px 22px rgba(39, 22, 75, 0.1);
+
+  &[data-category='MATHEMATICS_AND_EXACT_SCIENCES'],
+  &[data-category='BUSINESS_AND_CAREER'] {
+    --cover-start: #59bbb1;
+    --cover-end: #1e6068;
+    --course-accent: #176573;
+  }
+
+  &[data-category='DESIGN_AND_CREATIVITY'],
+  &[data-category='LANGUAGES_AND_HUMANITIES'] {
+    --cover-start: #ef9aa8;
+    --cover-end: #9b4192;
+    --course-accent: #8b3575;
+  }
+
+  transition: box-shadow 0.2s ease;
+
+  &:hover,
+  &:focus-within {
+    box-shadow: 0 12px 30px rgba(39, 22, 75, 0.18);
   }
 }
 
-.courseTitle {
-  font-size: 15px;
-  font-weight: 400;
-  color: var(--color-text-main);
-  line-height: 1.35;
+.courseLink {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: 3px solid var(--course-accent);
+    outline-offset: 3px;
+  }
 }
 
-.coursePrice {
-  font-size: 15px;
-  color: var(--color-error, #ff4d4f);
-  font-weight: 400;
+.courseCover {
+  height: 115px;
+  border-radius: 21px 21px 0 0;
+  background:
+    radial-gradient(
+      circle at 78% 120%,
+      transparent 42%,
+      rgba(255, 255, 255, 0.19) 43% 54%,
+      transparent 55%
+    ),
+    linear-gradient(125deg, var(--cover-start), var(--cover-end));
+}
+
+.courseContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.courseTitle {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.3;
+}
+
+.courseDescription {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.courseAction {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: auto;
+  color: var(--course-accent);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .loadMoreWrapper {
