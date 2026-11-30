@@ -1,88 +1,74 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createCourse } from '../../api/courseApi';
 import styles from './CourseCreatePage.module.scss';
-
-const CATEGORIES = [
-  { value: 'PROGRAMMING_AND_IT', label: 'Программирование и IT' },
-  { value: 'DESIGN', label: 'Дизайн' },
-  { value: 'MARKETING', label: 'Маркетинг' },
-  { value: 'ANALYTICS', label: 'Аналитика' },
-  { value: 'BUSINESS', label: 'Бизнес' },
-  { value: 'FOREIGN_LANGUAGES', label: 'Иностранные языки' },
-];
 
 export default function CourseCreatePage() {
   const navigate = useNavigate();
 
   const [title, setTitle] = useState('');
-  const [tag, setTag] = useState('');
   const [description, setDescription] = useState('');
+  const [tag, setTag] = useState('PROGRAMMING_AND_IT');
   const [titleError, setTitleError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleBackClick() {
-    navigate(-1);
+  function handleTitleChange(event) {
+    setTitle(event.target.value);
+    if (titleError) setTitleError('');
+    if (apiError) setApiError('');
   }
 
-  function handleCancelClick() {
-    navigate(-1);
+  function handleDescriptionChange(event) {
+    setDescription(event.target.value);
   }
 
-  function handleTitleChange(e) {
-    setTitle(e.target.value);
-    if (titleError) {
-      setTitleError('');
-    }
+  function handleTagChange(event) {
+    setTag(event.target.value);
   }
 
-  function handleTagChange(e) {
-    setTag(e.target.value);
+  function handleBack() {
+    navigate('/profile');
   }
 
-  function handleDescriptionChange(e) {
-    setDescription(e.target.value);
+  function handleCancel() {
+    navigate('/profile');
   }
 
-    async function handleSubmit(e) {
-    e.preventDefault();
-
+  async function handleSaveDraft() {
     if (!title.trim()) {
       setTitleError('Незаполнено обязательное поле: Название');
       return;
     }
 
-    try {
-      setIsLoading(true);
-      console.log('1. Отправляем запрос на создание курса...');
+    setLoading(true);
+    setApiError('');
 
-      const response = await createCourse({
+    try {
+      const payload = {
         title: title.trim(),
         description: description.trim(),
-        tag: tag || 'PROGRAMMING_AND_IT',
-      });
+        tag: tag
+      };
 
-      console.log('2. Ответ сервера:', response);
-
-      const newCourseId = response?.courseId || response?.id;
-      console.log('3. Определённый courseId:', newCourseId);
+      const result = await createCourse(payload);
+      const newCourseId = result.courseId || result.id;
 
       if (newCourseId) {
         navigate(`/course/edit/${newCourseId}`);
       } else {
-        alert('Курс создан, но ID не получен из ответа. Ответ: ' + JSON.stringify(response));
+        navigate('/profile');
       }
-    } catch (error) {
-      console.error('Ошибка в handleSubmit:', error);
-      alert(error.message || 'Ошибка создания курса');
+    } catch (err) {
+      setApiError(err.message || 'Ошибка сохранения черновика');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   }
 
   return (
     <div className={styles.container}>
-      <div className={styles.pageHeader}>
+      <header className={styles.pageHeader}>
         <div className={styles.titleGroup}>
           <h1 className={styles.pageTitle}>Создание курса</h1>
           <span className={styles.draftBadge}>Черновик</span>
@@ -90,77 +76,80 @@ export default function CourseCreatePage() {
         <button
           type="button"
           className={styles.backButton}
-          onClick={handleBackClick}
+          onClick={handleBack}
         >
           Назад
         </button>
-      </div>
+      </header>
 
       <div className={styles.whiteCard}>
         <h2 className={styles.sectionTitle}>Основная информация</h2>
 
-        <form className={styles.form} onSubmit={handleSubmit} noValidate>
+        <div className={styles.form}>
           <div className={styles.field}>
             <label className={styles.label}>
-              Название курса<span className={styles.requiredStar}>*</span>
+              Название курса
+              <span className={styles.requiredStar}>*</span>
             </label>
             <input
               type="text"
+              className={`${styles.input} ${titleError ? styles.hasError : ''}`}
               placeholder="Название курса"
               value={title}
               onChange={handleTitleChange}
-              className={`${styles.input} ${titleError ? styles.hasError : ''}`}
+              disabled={loading}
             />
-            {titleError && (
-              <span className={styles.errorText}>{titleError}</span>
-            )}
+            {titleError && <span className={styles.errorText}>{titleError}</span>}
           </div>
 
           <div className={styles.field}>
             <label className={styles.label}>Категория курса</label>
             <select
+              className={`${styles.select} ${!tag ? styles.isPlaceholder : ''}`}
               value={tag}
               onChange={handleTagChange}
-              className={`${styles.select} ${!tag ? styles.isPlaceholder : ''}`}
+              disabled={loading}
             >
-              <option value="" disabled>
-                Выберите категорию курса
-              </option>
-              {CATEGORIES.map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.label}
-                </option>
-              ))}
+              <option value="PROGRAMMING_AND_IT">Программирование и IT</option>
+              <option value="DESIGN">Дизайн</option>
+              <option value="MARKETING">Маркетинг</option>
+              <option value="MANAGEMENT">Менеджмент</option>
+              <option value="DATA_SCIENCE">Data Science</option>
             </select>
           </div>
 
           <div className={styles.field}>
             <label className={styles.label}>Описание курса</label>
             <textarea
+              className={styles.textarea}
               placeholder="Введите описание курса"
               value={description}
               onChange={handleDescriptionChange}
-              className={styles.textarea}
+              disabled={loading}
             />
           </div>
 
+          {apiError && <span className={styles.errorText}>{apiError}</span>}
+
           <div className={styles.buttonGroup}>
             <button
-              type="submit"
+              type="button"
               className={styles.primaryButton}
-              disabled={isLoading}
+              onClick={handleSaveDraft}
+              disabled={loading}
             >
-              Сохранить черновик
+              {loading ? 'Сохранение...' : 'Сохранить черновик'}
             </button>
             <button
               type="button"
               className={styles.cancelButton}
-              onClick={handleCancelClick}
+              onClick={handleCancel}
+              disabled={loading}
             >
               Отмена
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );
