@@ -14,4 +14,8 @@ public class ResourceAccessDeniedException extends TypedBaseApplicationException
         withContext("aggregateId", aggregateId.value());
         withContext("requesterId", requesterId.value());
     }
+
+    public ResourceAccessDeniedException(AggregateType type, String message) {
+        super(message, type);
+    }
 }
