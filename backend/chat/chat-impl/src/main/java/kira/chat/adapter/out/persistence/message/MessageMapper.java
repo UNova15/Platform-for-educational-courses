@@ -17,8 +17,9 @@ public class MessageMapper {
     }
 
     public static MessageEntity toEntity(Message message) {
+        Long messageId = message.id() == null ? null : message.id().value();
         return new MessageEntity(
-                message.id().value(),
+                messageId,
                 message.chatId().value(),
                 message.senderId().value(),
                 message.text().value(),

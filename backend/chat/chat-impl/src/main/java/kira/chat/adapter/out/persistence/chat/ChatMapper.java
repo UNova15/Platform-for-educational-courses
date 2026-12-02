@@ -14,8 +14,9 @@ public class ChatMapper {
     }
 
     public static ChatEntity toEntity(Chat chat) {
+        Long chatId = chat.chatId() == null ? null : chat.chatId().value();
         return new ChatEntity(
-                chat.chatId().value(),
+                chatId,
                 chat.courseId().value(),
                 chat.participants().firstUser().value(),
                 chat.participants().secondUser().value());

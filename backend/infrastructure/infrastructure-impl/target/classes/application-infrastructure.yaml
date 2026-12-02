@@ -1,5 +1,0 @@
-app:
-  tokens:
-    access:
-      access-token-generation-key: ${JWT_KEY}
-      access-token-ttl: ${ACCESS_TOKEN_TTL}
