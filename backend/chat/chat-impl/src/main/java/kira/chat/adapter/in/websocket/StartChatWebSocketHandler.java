@@ -2,10 +2,11 @@ package kira.chat.adapter.in.websocket;
 
 import common.domain.entity.Id;
 import kira.chat.application.port.in.StartChatUseCase;
-import kira.chat.domain.Course;
-import kira.chat.domain.User;
+import kira.chat.domain.marker.Course;
+import kira.chat.domain.marker.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
@@ -22,7 +23,7 @@ public class StartChatWebSocketHandler {
 
     @MessageMapping("/chat/start")
     @SendToUser("/queue/chat")
-    public ChatStartResponse handleStartChat(ChatStartRequest request, Principal principal) {
+    public ChatStartResponse handleStartChat(@Payload ChatStartRequest request, Principal principal) {
         Id<User> senderId = Id.of(Long.parseLong(principal.getName()));
         Id<User> recipientId = Id.of(request.recipientId());
         Id<Course> courseId = Id.of(request.courseId());

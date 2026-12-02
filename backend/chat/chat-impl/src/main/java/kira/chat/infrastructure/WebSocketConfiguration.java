@@ -29,10 +29,7 @@ public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer 
 
     @Override
     public void configureMessageBroker(@NonNull MessageBrokerRegistry registry) {
-        registry.setApplicationDestinationPrefixes("/api")
-                .setPreservePublishOrder(true)
-                .setUserDestinationPrefix("/user")
-                .enableSimpleBroker("/queue", "/topic");
+        registry.setPreservePublishOrder(true).setUserDestinationPrefix("/user").enableSimpleBroker("/queue", "/topic");
     }
 
     @Override

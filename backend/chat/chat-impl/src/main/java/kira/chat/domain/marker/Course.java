@@ -1,4 +1,4 @@
-package kira.chat.domain;
+package kira.chat.domain.marker;
 
 // маркерный тип
 public class Course {
