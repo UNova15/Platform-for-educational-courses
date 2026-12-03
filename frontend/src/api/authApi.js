@@ -21,7 +21,7 @@ export function confirmRegistrationCode({ email, code }) {
 }
 
 export function resendRegistrationCode({ email }) {
-  return request('/auth/code/resend', {
+  return request('/auth/registration/resend', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });

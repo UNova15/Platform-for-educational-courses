@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom';
-import { getAccount } from './api/profile';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Header from './components/layout/Header/Header';
 import Footer from './components/layout/Footer/Footer';
 import Profile from './pages/Profile';
@@ -11,12 +10,11 @@ import HomePage from './pages/HomePage/HomePage';
 import LoginModal from './components/modals/LoginModal/LoginModal';
 import RegistrationModal from './components/modals/RegistrationModal/RegistrationModal';
 import PasswordResetModal from './components/modals/PasswordResetModal/PasswordResetModal';
-import Container from './components/layout/Container/Container';
+import Container from './/components/layout/Container/Container';
 import CourseCreatePage from './pages/CourseCreatePage/CourseCreatePage';
 import CourseEditorPage from './pages/CourseEditorPage/CourseEditorPage';
 
 function App() {
-  const account = getAccount();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isRegistrationModalOpen, setIsRegistrationModalOpen] = useState(false);
   const [isPasswordResetModalOpen, setIsPasswordResetModalOpen] = useState(false);
@@ -56,34 +54,16 @@ function App() {
   return (
     <BrowserRouter>
       <div className="app" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-        <Header account={account} onLoginClick={handleOpenLoginModal} />
-
-        <main style={{ flex: 1 }}>
+        <Header onLoginClick={handleOpenLoginModal} />
+        <main>
           <Routes>
             <Route path="/course/create" element={<CourseCreatePage />} />
+            <Route path="/" element={<HomePage onOpenLogin={handleOpenLoginModal} />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/stats" element={<CourseStatistics />} />
+            <Route path="/program" element={<CourseProgram />} />
+            <Route path="/lesson" element={<LessonPlayer />} />
             <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
-            <Route
-              element={
-                <Container>
-                  <Outlet />
-                </Container>
-              }
-            >
-              <Route
-                path="/"
-                element={<HomePage account={account} onLoginClick={handleOpenLoginModal} />}
-              />
-              <Route path="/profile" element={<Profile onLoginClick={handleOpenLoginModal} />} />
-              <Route path="/stats/:courseId" element={<CourseStatistics />} />
-              <Route
-                path="/program/:courseId/:mode?"
-                element={<CourseProgram account={account} onLoginClick={handleOpenLoginModal} />}
-              />
-              <Route path="/lesson/:courseId/:kind/:itemId" element={<LessonPlayer />} />
-              {['/stats', '/program', '/lesson'].map((path) => (
-                <Route key={path} path={path} element={<Navigate to="/profile" replace />} />
-              ))}
-            </Route>
           </Routes>
         </main>
 

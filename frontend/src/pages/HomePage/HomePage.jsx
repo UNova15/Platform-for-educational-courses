@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
 import { COURSE_CATEGORIES } from '../../utils/categories';
 import { getCatalogCourses } from '../../api/catalogApi';
 import styles from './HomePage.module.scss';
@@ -8,8 +7,7 @@ const VISIBLE_CATEGORIES_COUNT = 5;
 const INITIAL_COURSES_LIMIT = 10;
 const COURSES_LOAD_STEP = 10;
 
-function HomePage({ account, onLoginClick }) {
-  const { hash } = useLocation();
+function HomePage({ onOpenLogin }) {
   const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCategoryTag, setSelectedCategoryTag] = useState(null);
@@ -21,7 +19,7 @@ function HomePage({ account, onLoginClick }) {
       try {
         setIsLoading(true);
         const data = await getCatalogCourses();
-        setCourses(data);
+        setCourses(Array.isArray(data) ? data : []);
       } catch (error) {
         console.error('Ошибка при загрузке каталога курсов:', error);
         setCourses([]);
@@ -33,13 +31,8 @@ function HomePage({ account, onLoginClick }) {
     loadCourses();
   }, []);
 
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
-
   function handleJoinClick() {
-    if (account) handleScrollToCourses();
-    else onLoginClick();
+    onOpenLogin(true);
   }
 
   function handleScrollToCourses() {
@@ -128,7 +121,7 @@ function HomePage({ account, onLoginClick }) {
         const courseTag = course.tag || course.category;
         return courseTag === selectedCategoryTag;
       })
-    : courses;
+    : [];
 
   const displayedCourses = filteredCourses.slice(0, visibleCoursesCount);
   const hasMoreCourses = visibleCoursesCount < filteredCourses.length;
@@ -138,34 +131,26 @@ function HomePage({ account, onLoginClick }) {
       return <p className={styles.emptyMessage}>Идет загрузка курсов</p>;
     }
 
+    if (!selectedCategoryTag) {
+      return <p className={styles.emptyMessage}>Выберите категорию</p>;
+    }
+
     return (
       <>
-        <h2 className={styles.coursesTitle}>{getSelectedCategoryTitle() || 'Все курсы'}</h2>
+        <h2 className={styles.coursesTitle}>{getSelectedCategoryTitle()}</h2>
 
         {filteredCourses.length === 0 ? (
-          <p className={styles.emptyMessage}>
-            {selectedCategoryTag
-              ? 'Курсов в этой категории пока нет'
-              : 'Опубликованных курсов пока нет'}
-          </p>
+          <p className={styles.emptyMessage}>Курсов в данной категории нет</p>
         ) : (
           <>
             <div className={styles.coursesGrid}>
               {displayedCourses.map(function renderCourseCard(course) {
+                const formattedPrice = course.price ? `${course.price} р.` : 'Бесплатно';
+
                 return (
-                  <article key={course.id} className={styles.courseCard} data-category={course.tag}>
-                    <Link className={styles.courseLink} to={`/program/${course.id}/catalog`}>
-                      <div className={styles.courseCover} aria-hidden="true" />
-                      <div className={styles.courseContent}>
-                        <h3 className={styles.courseTitle}>{course.title}</h3>
-                        {course.description && (
-                          <p className={styles.courseDescription}>{course.description}</p>
-                        )}
-                        <span className={styles.courseAction}>
-                          Открыть курс <span aria-hidden="true">→</span>
-                        </span>
-                      </div>
-                    </Link>
+                  <article key={course.id} className={styles.courseCard}>
+                    <h3 className={styles.courseTitle}>{course.title}</h3>
+                    <span className={styles.coursePrice}>{formattedPrice}</span>
                   </article>
                 );
               })}
