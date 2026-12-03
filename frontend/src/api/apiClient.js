@@ -1,36 +1,42 @@
 const BASE_URL = '/api';
 
-export async function request(path, options = {}) {
-  const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+export async function request(endpoint, options = {}) {
+  const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
 
-  const response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
-  const body = await response.text();
+  const config = {
+    ...options,
+    headers,
+  };
+
+  const response = await fetch(`${BASE_URL}${endpoint}`, config);
 
   if (!response.ok) {
-    let backendMessage;
+    let errorMessage = `Статус ${response.status}`;
     try {
-      const data = JSON.parse(body);
-      backendMessage = data?.detail || data?.message || data?.error || '';
+      const errorData = await response.json();
+      if (errorData) {
+        errorMessage = errorData.detail || errorData.message || JSON.stringify(errorData);
+      }
     } catch {
-      backendMessage = '';
+      errorMessage = response.statusText || errorMessage;
     }
-
-    const error = new Error(
-      backendMessage ||
-        (response.status === 409
-          ? 'Действие сейчас недоступно. Обновите страницу и попробуйте снова.'
-          : `Запрос завершился ошибкой (${response.status}).`)
-    );
-    error.status = response.status;
-    error.backendMessage = backendMessage;
-    throw error;
+    throw new Error(errorMessage);
   }
 
-  const contentType = response.headers.get('content-type') ?? '';
-  return body && contentType.includes('json') ? JSON.parse(body) : null;
+  if (response.status === 204) {
+    return null;
+  }
+
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
+    return await response.json();
+  }
+
+  return null;
 }
