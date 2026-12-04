@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/Profile.scss';
 import Container from '../components/layout/Container/Container';
@@ -9,6 +9,9 @@ import {
   archiveCourse,
 } from '../api/profileApi';
 
+const EMPTY_COURSE_MESSAGE =
+  'Курс не может быть опубликован, так как он пустой. Добавьте в него хотя бы один модуль и урок перед публикацией.';
+
 const Profile = () => {
   const navigate = useNavigate();
 
@@ -17,6 +20,12 @@ const Profile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionId, setActionId] = useState(null);
+  const [modalData, setModalData] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    courseId: null,
+  });
 
   const user = {
     firstName: 'Кирилл',
@@ -27,57 +36,38 @@ const Profile = () => {
   };
 
   const schedule = [
-    {
-      id: 1,
-      day: 'Пн',
-      time: '10:00',
-      title: 'Аналитика в Data Science',
-      type: 'Практическое занятие',
-    },
-    {
-      id: 2,
-      day: 'Ср',
-      time: '12:30',
-      title: 'Аналитика в Data Science',
-      type: 'Практическое занятие',
-    },
-    {
-      id: 3,
-      day: 'Пт',
-      time: '15:00',
-      title: 'Аналитика в Data Science',
-      type: 'Практическое занятие',
-    },
+    { id: 1, day: 'Пн', time: '10:00', title: 'Аналитика в Data Science', type: 'Практическое занятие' },
+    { id: 2, day: 'Ср', time: '12:30', title: 'Аналитика в Data Science', type: 'Практическое занятие' },
+    { id: 3, day: 'Пт', time: '15:00', title: 'Аналитика в Data Science', type: 'Практическое занятие' },
   ];
 
-  const fetchProfileData = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      const [ownedData, learningData] = await Promise.allSettled([
-        getOwnedCourses(),
-        getLearningCourses(),
-      ]);
-
-      if (ownedData.status === 'fulfilled' && Array.isArray(ownedData.value)) {
-        setOwnedCourses(ownedData.value);
-      }
-
-      if (learningData.status === 'fulfilled' && Array.isArray(learningData.value)) {
-        setLearningCourses(learningData.value);
-      }
-    } catch (err) {
-      console.error('Ошибка загрузки профиля:', err);
-      setError('Не удалось загрузить данные профиля');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchProfileData();
+    let isCancelled = false;
+
+    Promise.allSettled([getOwnedCourses(), getLearningCourses()]).then(
+      ([ownedResult, learningResult]) => {
+        if (isCancelled) return;
+
+        if (ownedResult.status === 'fulfilled' && Array.isArray(ownedResult.value)) {
+          setOwnedCourses(ownedResult.value);
+        }
+        if (learningResult.status === 'fulfilled' && Array.isArray(learningResult.value)) {
+          setLearningCourses(learningResult.value);
+        }
+        if (ownedResult.status === 'rejected' && learningResult.status === 'rejected') {
+          setError('Не удалось загрузить данные профиля');
+        }
+
+        setIsLoading(false);
+      }
+    );
+
+    return () => {
+      isCancelled = true;
+    };
   }, []);
+
+  const closeModal = () => setModalData((prev) => ({ ...prev, isOpen: false }));
 
   const handlePublish = async (courseId) => {
     try {
@@ -87,15 +77,21 @@ const Profile = () => {
         prev.map((c) => (c.id === courseId ? { ...c, status: 'PUBLISHED' } : c))
       );
     } catch (err) {
-      alert(`Ошибка публикации: ${err.message || 'Попробуйте позже'}`);
+      const message = err?.message || '';
+      const isEmptyCourse = !message || message.includes('400');
+      setModalData({
+        isOpen: true,
+        title: 'Нельзя опубликовать курс',
+        message: isEmptyCourse ? EMPTY_COURSE_MESSAGE : message,
+        courseId,
+      });
     } finally {
       setActionId(null);
     }
   };
 
   const handleArchive = async (courseId) => {
-    const isConfirmed = window.confirm('Перенести курс в архив?');
-    if (!isConfirmed) return;
+    if (!window.confirm('Перенести курс в архив?')) return;
 
     try {
       setActionId(courseId);
@@ -222,7 +218,7 @@ const Profile = () => {
                             <button
                               type="button"
                               className="btn-continue-small"
-                              onClick={() => navigate(`/lesson`)}
+                              onClick={() => navigate('/lesson')}
                             >
                               Продолжить
                             </button>
@@ -302,9 +298,7 @@ const Profile = () => {
                     <div key={course.id} className="unpublished-card">
                       <div className="card-image" />
                       <div className="card-content">
-                        <div className="card-title">
-                          {course.title || 'Название курса'}
-                        </div>
+                        <div className="card-title">{course.title || 'Название курса'}</div>
                         <div className="card-actions-col">
                           <button
                             type="button"
@@ -331,6 +325,28 @@ const Profile = () => {
           </>
         )}
       </Container>
+
+      {modalData.isOpen && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="modal-window" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon-alert">!</div>
+            <h3 className="modal-title">{modalData.title}</h3>
+            <p className="modal-message">{modalData.message}</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-btn-primary"
+                onClick={() => navigate(`/course/edit/${modalData.courseId}`)}
+              >
+                Перейти в редактор
+              </button>
+              <button type="button" className="modal-btn-secondary" onClick={closeModal}>
+                Закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

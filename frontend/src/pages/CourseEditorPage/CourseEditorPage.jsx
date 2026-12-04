@@ -45,28 +45,32 @@ export default function CourseEditorPage() {
   useEffect(() => {
     if (!courseId) return;
 
+    let isCancelled = false;
+
     async function loadCourseData() {
       try {
-        setIsLoading(true);
-        setPageError('');
         const courseData = await getCourseById(courseId);
+        if (isCancelled) return;
 
         if (courseData && Array.isArray(courseData.modules)) {
           setModules(courseData.modules);
-          if (courseData.modules.length > 0 && !selectedModuleId) {
-            setSelectedModuleId(String(courseData.modules[0].id));
-          }
+          if (courseData.modules.length > 0) {
+          setSelectedModuleId((current) => current || String(courseData.modules[0].id));
         }
-      } catch (err) {
-        console.error('Ошибка при загрузке курса:', err);
-        setPageError('Не удалось загрузить данные курса. Проверьте авторизацию.');
-      } finally {
-        setIsLoading(false);
       }
+      } catch (err) {
+      if (isCancelled) return;
+      console.error('Ошибка при загрузке курса:', err);
+      setPageError('Не удалось загрузить данные курса. Проверьте авторизацию.');
     }
+  }
 
-    loadCourseData();
-  }, [courseId]);
+  loadCourseData();
+
+  return () => {
+    isCancelled = true;
+  };
+}, [courseId]);
 
   function handleBackClick() {
     navigate('/profile');
@@ -664,7 +668,6 @@ export default function CourseEditorPage() {
           </div>
         )}
 
-        {/* ТАБ 2: УРОК */}
         {activeTab === 'Урок' && (
           <div className={styles.tabContent}>
             <div className={styles.selectWrapper}>
@@ -801,7 +804,6 @@ export default function CourseEditorPage() {
           </div>
         )}
 
-        {/* ТАБ 3: ТЕСТ */}
         {activeTab === 'Тест' && (
           <div className={styles.tabContent}>
             <div className={styles.selectWrapper}>
