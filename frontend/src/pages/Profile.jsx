@@ -85,6 +85,17 @@ const Profile = () => {
     };
   }, []);
 
+  const openOwnerCourse = (courseId) => navigate(`/course/view/${courseId}?mode=owner`);
+  const openLearningCourse = (courseId) => navigate(`/course/view/${courseId}`);
+
+  const handleCardKeyDown = (e, openCourse) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openCourse();
+    }
+  };
+
   const closeModal = () => setModalData((prev) => ({ ...prev, isOpen: false }));
 
   const handlePublish = async (courseId) => {
@@ -218,7 +229,15 @@ const Profile = () => {
                   {learningCourses.map((course) => {
                     const progress = course.progress || 0;
                     return (
-                      <div key={course.id} className="course-card">
+                      <div
+                        key={course.id}
+                        className="course-card"
+                        role="button"
+                        tabIndex={0}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => openLearningCourse(course.id)}
+                        onKeyDown={(e) => handleCardKeyDown(e, () => openLearningCourse(course.id))}
+                      >
                         <div className="course-image-placeholder" />
                         <div className="course-info">
                           <div className="course-title">{course.title}</div>
@@ -236,7 +255,10 @@ const Profile = () => {
                             <button
                               type="button"
                               className="btn-continue-small"
-                              onClick={() => navigate('/lesson')}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openLearningCourse(course.id);
+                              }}
                             >
                               Продолжить
                             </button>
@@ -277,7 +299,15 @@ const Profile = () => {
                 <h2 className="section-title">Мои курсы</h2>
                 <div className="my-courses-grid">
                   {publishedCourses.map((course) => (
-                    <div key={course.id} className="my-course-card">
+                    <div
+                      key={course.id}
+                      className="my-course-card"
+                      role="button"
+                      tabIndex={0}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => openOwnerCourse(course.id)}
+                      onKeyDown={(e) => handleCardKeyDown(e, () => openOwnerCourse(course.id))}
+                    >
                       <div className="card-image" />
                       <div className="card-content">
                         <div className="card-title">{course.title}</div>
@@ -285,7 +315,10 @@ const Profile = () => {
                           <button
                             type="button"
                             className="card-btn-pill"
-                            onClick={() => navigate(`/course/edit/${course.id}`)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/course/edit/${course.id}`);
+                            }}
                           >
                             Редактировать
                           </button>
@@ -293,7 +326,10 @@ const Profile = () => {
                             type="button"
                             className="card-btn-pill"
                             disabled={actionId === course.id}
-                            onClick={() => handleArchive(course.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleArchive(course.id);
+                            }}
                           >
                             {actionId === course.id ? 'В архив...' : 'В архив'}
                           </button>
