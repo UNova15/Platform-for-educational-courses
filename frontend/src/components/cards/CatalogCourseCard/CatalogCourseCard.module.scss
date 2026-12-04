@@ -12,7 +12,9 @@
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
   user-select: none;
 
   &:hover {
@@ -43,7 +45,7 @@
   .price {
     font-size: 18px;
     font-weight: 600;
-    color: #ef4444; 
+    color: #ef4444;
     margin-top: 16px;
   }
 }

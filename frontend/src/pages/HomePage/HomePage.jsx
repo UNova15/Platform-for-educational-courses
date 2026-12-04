@@ -23,7 +23,6 @@ function HomePage({ onOpenLogin }) {
         const data = await getCatalogCourses();
         const courseList = Array.isArray(data) ? data : data?.content || [];
         setCourses(courseList);
-
       } catch (error) {
         console.error('Ошибка при загрузке каталога курсов:', error);
         setCourses([]);
@@ -142,7 +141,11 @@ function HomePage({ onOpenLogin }) {
     }
 
     if (!selectedCategoryTag) {
-      return <p className={styles.emptyMessage}>Выберите категорию выше, чтобы увидеть доступные курсы</p>;
+      return (
+        <p className={styles.emptyMessage}>
+          Выберите категорию выше, чтобы увидеть доступные курсы
+        </p>
+      );
     }
 
     return (

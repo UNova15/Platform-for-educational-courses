@@ -58,7 +58,7 @@ function App() {
         <main>
           <Routes>
             <Route path="/course/create" element={<CourseCreatePage />} />
-            <Route path="/" element={<HomePage onOpenLogin={handleOpenLoginModal}/>} />
+            <Route path="/" element={<HomePage onOpenLogin={handleOpenLoginModal} />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/stats" element={<CourseStatistics />} />
             <Route path="/program" element={<CourseProgram />} />

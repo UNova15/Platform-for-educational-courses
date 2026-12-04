@@ -36,9 +36,27 @@ const Profile = () => {
   };
 
   const schedule = [
-    { id: 1, day: 'Пн', time: '10:00', title: 'Аналитика в Data Science', type: 'Практическое занятие' },
-    { id: 2, day: 'Ср', time: '12:30', title: 'Аналитика в Data Science', type: 'Практическое занятие' },
-    { id: 3, day: 'Пт', time: '15:00', title: 'Аналитика в Data Science', type: 'Практическое занятие' },
+    {
+      id: 1,
+      day: 'Пн',
+      time: '10:00',
+      title: 'Аналитика в Data Science',
+      type: 'Практическое занятие',
+    },
+    {
+      id: 2,
+      day: 'Ср',
+      time: '12:30',
+      title: 'Аналитика в Data Science',
+      type: 'Практическое занятие',
+    },
+    {
+      id: 3,
+      day: 'Пт',
+      time: '15:00',
+      title: 'Аналитика в Data Science',
+      type: 'Практическое занятие',
+    },
   ];
 
   useEffect(() => {

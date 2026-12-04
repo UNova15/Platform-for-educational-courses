@@ -55,22 +55,22 @@ export default function CourseEditorPage() {
         if (courseData && Array.isArray(courseData.modules)) {
           setModules(courseData.modules);
           if (courseData.modules.length > 0) {
-          setSelectedModuleId((current) => current || String(courseData.modules[0].id));
+            setSelectedModuleId((current) => current || String(courseData.modules[0].id));
+          }
         }
-      }
       } catch (err) {
-      if (isCancelled) return;
-      console.error('Ошибка при загрузке курса:', err);
-      setPageError('Не удалось загрузить данные курса. Проверьте авторизацию.');
+        if (isCancelled) return;
+        console.error('Ошибка при загрузке курса:', err);
+        setPageError('Не удалось загрузить данные курса. Проверьте авторизацию.');
+      }
     }
-  }
 
-  loadCourseData();
+    loadCourseData();
 
-  return () => {
-    isCancelled = true;
-  };
-}, [courseId]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [courseId]);
 
   function handleBackClick() {
     navigate('/profile');
@@ -584,7 +584,14 @@ export default function CourseEditorPage() {
                       className={styles.iconButton}
                       onClick={() => handleEditModuleClick(m)}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8257e5" strokeWidth="2">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#8257e5"
+                        strokeWidth="2"
+                      >
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                       </svg>
@@ -594,7 +601,14 @@ export default function CourseEditorPage() {
                       className={styles.iconButton}
                       onClick={() => handleDeleteModuleClick(m.id)}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth="2"
+                      >
                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                       </svg>
                     </button>
@@ -609,8 +623,19 @@ export default function CourseEditorPage() {
                   <h3 className={styles.subCardTitle}>
                     {editingModuleId ? 'Редактирование модуля' : 'Новый модуль'}
                   </h3>
-                  <button type="button" className={styles.deleteTopButton} onClick={handleCancelModule}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                  <button
+                    type="button"
+                    className={styles.deleteTopButton}
+                    onClick={handleCancelModule}
+                  >
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#ef4444"
+                      strokeWidth="2"
+                    >
                       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                     </svg>
                   </button>
@@ -659,7 +684,11 @@ export default function CourseEditorPage() {
                   >
                     Опубликовать
                   </button>
-                  <button type="button" className={styles.cancelButton} onClick={handleCancelModule}>
+                  <button
+                    type="button"
+                    className={styles.cancelButton}
+                    onClick={handleCancelModule}
+                  >
                     Отмена
                   </button>
                 </div>
@@ -701,7 +730,14 @@ export default function CourseEditorPage() {
                       className={styles.iconButton}
                       onClick={() => handleEditLessonClick(l)}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8257e5" strokeWidth="2">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#8257e5"
+                        strokeWidth="2"
+                      >
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                       </svg>
@@ -711,7 +747,14 @@ export default function CourseEditorPage() {
                       className={styles.iconButton}
                       onClick={() => handleDeleteLesson(l.id)}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth="2"
+                      >
                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                       </svg>
                     </button>
@@ -726,8 +769,19 @@ export default function CourseEditorPage() {
                   <h3 className={styles.subCardTitle}>
                     {editingLessonId ? 'Редактирование урока' : 'Новый урок'}
                   </h3>
-                  <button type="button" className={styles.deleteTopButton} onClick={handleCancelLesson}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                  <button
+                    type="button"
+                    className={styles.deleteTopButton}
+                    onClick={handleCancelLesson}
+                  >
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#ef4444"
+                      strokeWidth="2"
+                    >
                       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                     </svg>
                   </button>
@@ -781,7 +835,11 @@ export default function CourseEditorPage() {
                       >
                         Опубликовать
                       </button>
-                      <button type="button" className={styles.cancelButton} onClick={handleCancelLesson}>
+                      <button
+                        type="button"
+                        className={styles.cancelButton}
+                        onClick={handleCancelLesson}
+                      >
                         Отмена
                       </button>
                     </div>
@@ -837,7 +895,14 @@ export default function CourseEditorPage() {
                       className={styles.deleteTopButton}
                       onClick={() => handleDeleteTest(test)}
                     >
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                      <svg
+                        width="22"
+                        height="22"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth="2"
+                      >
                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                       </svg>
                     </button>
@@ -856,7 +921,9 @@ export default function CourseEditorPage() {
                           placeholder="Название теста"
                           className={`${styles.input} ${test.error ? styles.hasError : ''}`}
                           value={test.title}
-                          onChange={(e) => handleTestFieldChange(test.tempId, 'title', e.target.value)}
+                          onChange={(e) =>
+                            handleTestFieldChange(test.tempId, 'title', e.target.value)
+                          }
                         />
                         {test.error && <span className={styles.errorText}>{test.error}</span>}
                       </div>
@@ -867,7 +934,9 @@ export default function CourseEditorPage() {
                           placeholder="Описание теста"
                           className={styles.textarea}
                           value={test.description}
-                          onChange={(e) => handleTestFieldChange(test.tempId, 'description', e.target.value)}
+                          onChange={(e) =>
+                            handleTestFieldChange(test.tempId, 'description', e.target.value)
+                          }
                         />
                       </div>
 
@@ -942,7 +1011,14 @@ export default function CourseEditorPage() {
                                 onClick={() => handleToggleTestOptionCorrect(test.tempId, opt.id)}
                               >
                                 {opt.isCorrect && (
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8257e5" strokeWidth="3">
+                                  <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="#8257e5"
+                                    strokeWidth="3"
+                                  >
                                     <polyline points="20 6 9 17 4 12" />
                                   </svg>
                                 )}
@@ -963,7 +1039,14 @@ export default function CourseEditorPage() {
                                 className={styles.optionDeleteBtn}
                                 onClick={() => handleDeleteTestOption(test.tempId, opt.id)}
                               >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                                <svg
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="#ef4444"
+                                  strokeWidth="2"
+                                >
                                   <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                 </svg>
                               </button>
