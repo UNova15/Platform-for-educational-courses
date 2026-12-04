@@ -14,6 +14,10 @@ export function updateCourse(courseId, { title, description, tag }) {
   });
 }
 
+export function getCourseById(courseId) {
+  return request(`/owned/courses/${courseId}`);
+}
+
 export function deleteCourse(courseId) {
   return request(`/courses/${courseId}`, {
     method: 'DELETE',

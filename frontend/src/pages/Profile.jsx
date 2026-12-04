@@ -1,10 +1,31 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/Profile.scss';
 import Container from '../components/layout/Container/Container';
+import {
+  getOwnedCourses,
+  getLearningCourses,
+  publishCourse,
+  archiveCourse,
+} from '../api/profileApi';
+
+const EMPTY_COURSE_MESSAGE =
+  'Курс не может быть опубликован, так как он пустой. Добавьте в него хотя бы один модуль и урок перед публикацией.';
 
 const Profile = () => {
   const navigate = useNavigate();
+
+  const [ownedCourses, setOwnedCourses] = useState([]);
+  const [learningCourses, setLearningCourses] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [actionId, setActionId] = useState(null);
+  const [modalData, setModalData] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    courseId: null,
+  });
 
   const user = {
     firstName: 'Кирилл',
@@ -12,21 +33,7 @@ const Profile = () => {
     email: 'kirill@example.com',
     phone: '+7 (999) 123-45-67',
     registrationDate: '12.05.2023',
-    avatarInitials: 'К',
   };
-
-  const stats = {
-    newCourses: 3,
-    completedCourses: 2,
-    certificates: 1,
-    achievements: 450,
-  };
-
-  const courses = [
-    { id: 1, title: 'Аналитика в Data Science', progress: 20 },
-    { id: 2, title: 'Тестировщик', progress: 40 },
-    { id: 3, title: 'Маркетолог', progress: 60 },
-  ];
 
   const schedule = [
     {
@@ -52,15 +59,78 @@ const Profile = () => {
     },
   ];
 
-  const myCourses = [
-    { id: 1, title: 'Аналитика в Data Science', tags: ['Преподаватель', 'Наставник'] },
-    { id: 2, title: 'Тестировщик', tags: ['Преподаватель', 'Наставник'] },
-    { id: 3, title: 'Маркетолог', tags: ['Преподаватель', 'Наставник'] },
-  ];
+  useEffect(() => {
+    let isCancelled = false;
 
-  function handleCreateCourseClick() {
-    navigate('/course/create');
-  }
+    Promise.allSettled([getOwnedCourses(), getLearningCourses()]).then(
+      ([ownedResult, learningResult]) => {
+        if (isCancelled) return;
+
+        if (ownedResult.status === 'fulfilled' && Array.isArray(ownedResult.value)) {
+          setOwnedCourses(ownedResult.value);
+        }
+        if (learningResult.status === 'fulfilled' && Array.isArray(learningResult.value)) {
+          setLearningCourses(learningResult.value);
+        }
+        if (ownedResult.status === 'rejected' && learningResult.status === 'rejected') {
+          setError('Не удалось загрузить данные профиля');
+        }
+
+        setIsLoading(false);
+      }
+    );
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  const closeModal = () => setModalData((prev) => ({ ...prev, isOpen: false }));
+
+  const handlePublish = async (courseId) => {
+    try {
+      setActionId(courseId);
+      await publishCourse(courseId);
+      setOwnedCourses((prev) =>
+        prev.map((c) => (c.id === courseId ? { ...c, status: 'PUBLISHED' } : c))
+      );
+    } catch (err) {
+      const message = err?.message || '';
+      const isEmptyCourse = !message || message.includes('400');
+      setModalData({
+        isOpen: true,
+        title: 'Нельзя опубликовать курс',
+        message: isEmptyCourse ? EMPTY_COURSE_MESSAGE : message,
+        courseId,
+      });
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleArchive = async (courseId) => {
+    if (!window.confirm('Перенести курс в архив?')) return;
+
+    try {
+      setActionId(courseId);
+      await archiveCourse(courseId);
+      setOwnedCourses((prev) => prev.filter((c) => c.id !== courseId));
+    } catch (err) {
+      alert(`Ошибка архивации: ${err.message || 'Попробуйте позже'}`);
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const publishedCourses = ownedCourses.filter((c) => c.status === 'PUBLISHED');
+  const draftCourses = ownedCourses.filter((c) => c.status === 'DRAFT' || !c.status);
+
+  const stats = {
+    newCourses: learningCourses.length,
+    completedCourses: 0,
+    certificates: 0,
+    achievements: 0,
+  };
 
   return (
     <div className="profile-page">
@@ -80,12 +150,12 @@ const Profile = () => {
             <div className="stat-card">
               <span className="stat-label">Пройдено уроков</span>
               <span className="stat-value">{stats.completedCourses}</span>
-              <span className="stat-sub">из 20</span>
+              <span className="stat-sub">из 0</span>
             </div>
             <div className="stat-card">
               <span className="stat-label">Сертификаты</span>
               <span className="stat-value">{stats.certificates}</span>
-              <span className="stat-sub">Получен</span>
+              <span className="stat-sub">Получено</span>
             </div>
             <div className="stat-card">
               <span className="stat-label">Достижения</span>
@@ -103,20 +173,20 @@ const Profile = () => {
                 <div className="user-name">{user.lastName}</div>
                 <span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                    <polyline points="22,6 12,13 2,6"></polyline>
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
                   </svg>
                   Email: {user.email}
                 </span>
                 <span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
                   Телефон: {user.phone}
                 </span>
                 <span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
                     <line x1="16" y1="2" x2="16" y2="6"></line>
                     <line x1="8" y1="2" x2="8" y2="6"></line>
                     <line x1="3" y1="10" x2="21" y2="10"></line>
@@ -126,90 +196,175 @@ const Profile = () => {
               </div>
             </div>
             <div className="create-course-action">
-              <button type="button" className="btn-create-course" onClick={handleCreateCourseClick}>
+              <button
+                type="button"
+                className="btn-create-course"
+                onClick={() => navigate('/course/create')}
+              >
                 Создать курс
               </button>
             </div>
           </div>
         </div>
 
-        <h2 className="section-title">Продолжить обучение</h2>
-        <div className="courses-grid">
-          {courses.map((course) => (
-            <div key={course.id} className="course-card">
-              <div className="course-image-placeholder"></div>
-              <div className="course-info">
-                <div className="course-title">{course.title}</div>
-                <div className="progress-container">
-                  <div className="progress-header">
-                    <span>Прогресс</span>
-                    <span>{course.progress}%</span>
-                  </div>
-                  <div className="progress-bar-bg">
-                    <div
-                      className="progress-bar-fill"
-                      style={{ width: `${course.progress}%` }}
-                    ></div>
-                  </div>
-                  <button className="btn-continue-small">Продолжить</button>
+        {error && <div style={{ color: 'red', margin: '20px 0' }}>{error}</div>}
+
+        {!isLoading && (
+          <>
+            {learningCourses.length > 0 && (
+              <>
+                <h2 className="section-title">Продолжить обучение</h2>
+                <div className="courses-grid" style={{ marginBottom: '40px' }}>
+                  {learningCourses.map((course) => {
+                    const progress = course.progress || 0;
+                    return (
+                      <div key={course.id} className="course-card">
+                        <div className="course-image-placeholder" />
+                        <div className="course-info">
+                          <div className="course-title">{course.title}</div>
+                          <div className="progress-container">
+                            <div className="progress-header">
+                              <span>Прогресс</span>
+                              <span>{progress}%</span>
+                            </div>
+                            <div className="progress-bar-bg">
+                              <div
+                                className="progress-bar-fill"
+                                style={{ width: `${progress}%` }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-continue-small"
+                              onClick={() => navigate('/lesson')}
+                            >
+                              Продолжить
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </>
+            )}
 
-        <h2 className="section-title" style={{ marginTop: '50px' }}>
-          Ближайшие занятия
-        </h2>
-        <div className="lessons-list">
-          {schedule.map((lesson) => (
-            <div key={lesson.id} className="lesson-item">
-              <div className="lesson-date">
-                <span className="date-day">{lesson.day}</span>
-                <span className="date-time">{lesson.time}</span>
-              </div>
-              <div className="lesson-info">
-                <span className="lesson-title">{lesson.title}</span>
-                <span className="lesson-sub">{lesson.type}</span>
-              </div>
-              <button className="btn-outline-small">Подключиться</button>
-            </div>
-          ))}
-        </div>
-
-        <h2 className="section-title">Мои курсы</h2>
-        <div className="my-courses-grid">
-          {myCourses.map((course) => (
-            <div key={course.id} className="my-course-card">
-              <div className="card-image"></div>
-              <div className="card-content">
-                <div className="card-title">{course.title}</div>
-                <div className="tags-row">
-                  {course.tags.map((tag, idx) => (
-                    <span key={idx} className="tag">
-                      {tag}
-                    </span>
+            {learningCourses.length > 0 && schedule.length > 0 && (
+              <>
+                <h2 className="section-title">Ближайшие занятия</h2>
+                <div className="lessons-list">
+                  {schedule.map((lesson) => (
+                    <div key={lesson.id} className="lesson-item">
+                      <div className="lesson-date">
+                        <span className="date-day">{lesson.day}</span>
+                        <span className="date-time">{lesson.time}</span>
+                      </div>
+                      <div className="lesson-info">
+                        <span className="lesson-title">{lesson.title}</span>
+                        <span className="lesson-sub">{lesson.type}</span>
+                      </div>
+                      <button type="button" className="btn-outline-small">
+                        Подключиться
+                      </button>
+                    </div>
                   ))}
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              </>
+            )}
 
-        <button className="btn-main-action">Записаться на курс</button>
+            {publishedCourses.length > 0 && (
+              <>
+                <h2 className="section-title">Мои курсы</h2>
+                <div className="my-courses-grid">
+                  {publishedCourses.map((course) => (
+                    <div key={course.id} className="my-course-card">
+                      <div className="card-image" />
+                      <div className="card-content">
+                        <div className="card-title">{course.title}</div>
+                        <div className="card-actions-col">
+                          <button
+                            type="button"
+                            className="card-btn-pill"
+                            onClick={() => navigate(`/course/edit/${course.id}`)}
+                          >
+                            Редактировать
+                          </button>
+                          <button
+                            type="button"
+                            className="card-btn-pill"
+                            disabled={actionId === course.id}
+                            onClick={() => handleArchive(course.id)}
+                          >
+                            {actionId === course.id ? 'В архив...' : 'В архив'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" className="btn-show-all">
+                  Смотреть еще
+                </button>
+              </>
+            )}
 
-        <h2 className="section-title">Неопубликованные курсы</h2>
-        <div className="unpublished-card">
-          <div className="card-image"></div>
-          <div className="card-content">
-            <div className="card-title">Название курса</div>
-            <div className="tags-row">
-              <span className="tag">Преподаватель</span>
-              <span className="tag">Специалист</span>
+            {draftCourses.length > 0 && (
+              <>
+                <h2 className="section-title">Неопубликованные курсы</h2>
+                <div className="my-courses-grid">
+                  {draftCourses.map((course) => (
+                    <div key={course.id} className="unpublished-card">
+                      <div className="card-image" />
+                      <div className="card-content">
+                        <div className="card-title">{course.title || 'Название курса'}</div>
+                        <div className="card-actions-col">
+                          <button
+                            type="button"
+                            className="card-btn-pill"
+                            onClick={() => navigate(`/course/edit/${course.id}`)}
+                          >
+                            Редактировать
+                          </button>
+                          <button
+                            type="button"
+                            className="card-btn-pill"
+                            disabled={actionId === course.id}
+                            onClick={() => handlePublish(course.id)}
+                          >
+                            {actionId === course.id ? 'Публикация...' : 'Опубликовать'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </Container>
+
+      {modalData.isOpen && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="modal-window" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon-alert">!</div>
+            <h3 className="modal-title">{modalData.title}</h3>
+            <p className="modal-message">{modalData.message}</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-btn-primary"
+                onClick={() => navigate(`/course/edit/${modalData.courseId}`)}
+              >
+                Перейти в редактор
+              </button>
+              <button type="button" className="modal-btn-secondary" onClick={closeModal}>
+                Закрыть
+              </button>
             </div>
           </div>
         </div>
-      </Container>
+      )}
     </div>
   );
 };

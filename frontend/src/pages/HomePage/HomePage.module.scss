@@ -291,3 +291,63 @@
     background-color: var(--color-primary-hover);
   }
 }
+.coursesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 28px;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.courseCard {
+  background: #ffffff;
+  border-radius: 32px;
+  border: 1.5px solid #8b5cf6;
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.08);
+  padding: 36px 24px 32px 24px;
+  box-sizing: border-box;
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+  user-select: none;
+
+  &:hover {
+    transform: translateY(-6px);
+    border-color: #7c3aed;
+    box-shadow: 0 12px 28px rgba(139, 92, 246, 0.18);
+  }
+
+  &:active {
+    transform: translateY(-2px);
+  }
+}
+
+.courseTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.35;
+  margin: 0;
+  width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.coursePrice {
+  font-size: 20px;
+  font-weight: 600;
+  color: #e53935;
+  line-height: 1;
+  margin-top: auto;
+  letter-spacing: 0.2px;
+}

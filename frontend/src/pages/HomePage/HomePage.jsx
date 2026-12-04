@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { COURSE_CATEGORIES } from '../../utils/categories';
 import { getCatalogCourses } from '../../api/catalogApi';
 import styles from './HomePage.module.scss';
@@ -8,6 +9,7 @@ const INITIAL_COURSES_LIMIT = 10;
 const COURSES_LOAD_STEP = 10;
 
 function HomePage({ onOpenLogin }) {
+  const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCategoryTag, setSelectedCategoryTag] = useState(null);
@@ -19,7 +21,8 @@ function HomePage({ onOpenLogin }) {
       try {
         setIsLoading(true);
         const data = await getCatalogCourses();
-        setCourses(Array.isArray(data) ? data : []);
+        const courseList = Array.isArray(data) ? data : data?.content || [];
+        setCourses(courseList);
       } catch (error) {
         console.error('Ошибка при загрузке каталога курсов:', error);
         setCourses([]);
@@ -32,7 +35,11 @@ function HomePage({ onOpenLogin }) {
   }, []);
 
   function handleJoinClick() {
-    onOpenLogin(true);
+    if (onOpenLogin) {
+      onOpenLogin(true);
+    } else {
+      navigate('/login');
+    }
   }
 
   function handleScrollToCourses() {
@@ -56,9 +63,7 @@ function HomePage({ onOpenLogin }) {
 
   function handleCategoryClick(event) {
     const tag = event.currentTarget.dataset.tag;
-    if (!tag) {
-      return;
-    }
+    if (!tag) return;
 
     setVisibleCoursesCount(INITIAL_COURSES_LIMIT);
 
@@ -76,6 +81,10 @@ function HomePage({ onOpenLogin }) {
     setVisibleCoursesCount(function increaseLimit(prevCount) {
       return prevCount + COURSES_LOAD_STEP;
     });
+  }
+
+  function handleCourseClick(courseId) {
+    navigate(`/course/view/${courseId}`);
   }
 
   function getVisibleCategories() {
@@ -128,11 +137,15 @@ function HomePage({ onOpenLogin }) {
 
   function renderCoursesContent() {
     if (isLoading) {
-      return <p className={styles.emptyMessage}>Идет загрузка курсов</p>;
+      return <p className={styles.emptyMessage}>Идет загрузка курсов...</p>;
     }
 
     if (!selectedCategoryTag) {
-      return <p className={styles.emptyMessage}>Выберите категорию</p>;
+      return (
+        <p className={styles.emptyMessage}>
+          Выберите категорию выше, чтобы увидеть доступные курсы
+        </p>
+      );
     }
 
     return (
@@ -140,7 +153,7 @@ function HomePage({ onOpenLogin }) {
         <h2 className={styles.coursesTitle}>{getSelectedCategoryTitle()}</h2>
 
         {filteredCourses.length === 0 ? (
-          <p className={styles.emptyMessage}>Курсов в данной категории нет</p>
+          <p className={styles.emptyMessage}>В этой категории пока нет опубликованных курсов</p>
         ) : (
           <>
             <div className={styles.coursesGrid}>
@@ -148,7 +161,12 @@ function HomePage({ onOpenLogin }) {
                 const formattedPrice = course.price ? `${course.price} р.` : 'Бесплатно';
 
                 return (
-                  <article key={course.id} className={styles.courseCard}>
+                  <article
+                    key={course.id}
+                    className={styles.courseCard}
+                    onClick={() => handleCourseClick(course.id)}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <h3 className={styles.courseTitle}>{course.title}</h3>
                     <span className={styles.coursePrice}>{formattedPrice}</span>
                   </article>
@@ -211,10 +229,8 @@ function HomePage({ onOpenLogin }) {
               const categoryTag = category.tag || category.id;
               const categoryTitle = category.title || category.name;
               const isSelected = selectedCategoryTag === categoryTag;
-              const count =
-                typeof category.count === 'number'
-                  ? category.count
-                  : getCoursesCountByCategory(categoryTag);
+
+              const count = getCoursesCountByCategory(categoryTag);
 
               const cardClassName = isSelected
                 ? `${styles.categoryCard} ${styles.categoryCardActive}`
