@@ -29,7 +29,7 @@ public class SendMessageService implements SendMessageUseCase {
                 .orElseThrow(() -> new ResourceAccessDeniedException(ChatAggregateType.CHAT, senderId, chatId));
 
         // проверка принадлежности отправителя к чату и поиск второго участника
-        Id<User> recipientId = chat.participants().counterpartOf(senderId);
+        Id<User> recipientId = chat.counterpartOf(senderId);
 
         var message = Message.create(chatId, senderId, text);
         var savedMessage = messageSavePort.save(message);

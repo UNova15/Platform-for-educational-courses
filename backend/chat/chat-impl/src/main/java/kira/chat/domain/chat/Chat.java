@@ -4,6 +4,7 @@ import common.domain.entity.Id;
 import common.domain.exception.DomainValidationException;
 import kira.chat.domain.ChatAggregateType;
 import kira.chat.domain.marker.Course;
+import kira.chat.domain.marker.User;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -26,5 +27,11 @@ public class Chat {
 
     public static Chat restore(Id<Chat> chatId, Participants participants, Id<Course> courseId) {
         return new Chat(chatId, participants, courseId);
+    }
+
+    public Id<User> counterpartOf(Id<User> userId) {
+        if (userId.equals(participants.firstUser())) return participants.secondUser();
+        if (userId.equals(participants.secondUser())) return participants.firstUser();
+        throw new DomainValidationException("The user is not a participant in the chat", ChatAggregateType.CHAT);
     }
 }

@@ -1,6 +1,8 @@
 package kira.chat.adapter.in.websocket;
 
 import common.domain.entity.Id;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.PositiveOrZero;
 import kira.chat.application.port.in.StartChatUseCase;
 import kira.chat.domain.marker.Course;
 import kira.chat.domain.marker.User;
@@ -14,16 +16,18 @@ import java.security.Principal;
 
 @Controller
 @RequiredArgsConstructor
-public class StartChatWebSocketHandler {
+public class StartChatHandler {
     private final StartChatUseCase startChatUseCase;
 
     public record ChatStartResponse(long chatId) {}
 
-    public record ChatStartRequest(long recipientId, long courseId) {}
+    public record ChatStartRequest(
+            @PositiveOrZero long recipientId,
+            @PositiveOrZero long courseId) {}
 
     @MessageMapping("/chat/start")
-    @SendToUser("/queue/chat")
-    public ChatStartResponse handleStartChat(@Payload ChatStartRequest request, Principal principal) {
+    @SendToUser("/queue/chat/started")
+    public ChatStartResponse handleStartChat(@Valid @Payload ChatStartRequest request, Principal principal) {
         Id<User> senderId = Id.of(Long.parseLong(principal.getName()));
         Id<User> recipientId = Id.of(request.recipientId());
         Id<Course> courseId = Id.of(request.courseId());

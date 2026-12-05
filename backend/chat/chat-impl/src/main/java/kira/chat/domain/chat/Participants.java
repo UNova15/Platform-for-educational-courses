@@ -1,9 +1,7 @@
 package kira.chat.domain.chat;
 
 import common.domain.entity.Id;
-import common.domain.exception.DomainValidationException;
 import common.domain.exception.ValueObjectValidationException;
-import kira.chat.domain.ChatAggregateType;
 import kira.chat.domain.marker.User;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -27,11 +25,5 @@ public class Participants {
         Id<User> normalizedFirstUser = Id.of(Math.min(firstUser.value(), secondUser.value()));
         Id<User> normalizedSecondUser = Id.of(Math.max(firstUser.value(), secondUser.value()));
         return new Participants(normalizedFirstUser, normalizedSecondUser);
-    }
-
-    public Id<User> counterpartOf(Id<User> userId) {
-        if (userId.equals(firstUser)) return secondUser;
-        if (userId.equals(secondUser)) return firstUser;
-        throw new DomainValidationException("The user is not a participant in the chat", ChatAggregateType.CHAT);
     }
 }
