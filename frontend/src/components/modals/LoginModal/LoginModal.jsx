@@ -5,6 +5,7 @@ import { loginUser } from '../../../api/authApi';
 import { MailIcon, LockIcon, EyeOpenIcon, EyeClosedIcon } from '../shared/icons';
 import logoImage from '../../../assets/icons/logo-modals.svg';
 import authStyles from '../shared/auth.module.scss';
+import { saveSession } from '../../../utils/auth';
 
 const EMAIL_REGEXP = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WRONG_CREDENTIALS = 'Неверная почта или пароль';
@@ -60,7 +61,11 @@ function LoginModal({ isOpen, onClose, onSwitchToRegistration, onSwitchToPasswor
         return;
       }
 
-      localStorage.setItem('accessToken', token);
+      saveSession({
+        token: data.accessToken || data.token,
+        login: data.login || data.user?.login,
+        email,
+      });
       onClose();
       navigate('/profile');
     } catch (error) {

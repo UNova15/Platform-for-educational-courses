@@ -1,7 +1,11 @@
 import styles from './Header.module.scss';
 import logoSvg from '../../../assets/icons/logo.svg';
+import { useAuth } from '../../../hooks/useAuth';
+import UserMenu from '../../UserMenu/UserMenu';
 
 function Header({ onLoginClick }) {
+  const { isAuth } = useAuth();
+
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
@@ -21,9 +25,17 @@ function Header({ onLoginClick }) {
           </a>
         </nav>
 
-        <button type="button" className={styles.loginBtn} onClick={onLoginClick}>
-          Войти
-        </button>
+        {isAuth ? (
+          <UserMenu />
+        ) : (
+          <button
+            type="button"
+            className={styles.loginBtn}
+            onClick={onLoginClick}
+          >
+            Войти
+          </button>
+        )}
       </div>
     </header>
   );
