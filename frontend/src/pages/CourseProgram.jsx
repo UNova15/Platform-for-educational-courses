@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getViewCourse, getViewModule } from '../api/courseViewApi';
 import styles from '../styles/CourseProgram.module.scss';
+
 const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
 
 function plural(n, forms) {
@@ -12,20 +13,30 @@ function plural(n, forms) {
   return forms[2];
 }
 
-function buildItems(detail) {
-  const lessons = [...(detail?.lessons || [])].sort(byOrder).map((lesson, i) => ({
-    id: lesson.id,
-    kind: 'lesson',
-    label: `Урок ${i + 1}. ${lesson.title}`,
-    done: Boolean(lesson.completed),
-  }));
+function buildItems(detail, isOwner) {
+  const isVisible = (item) => isOwner || item.status !== 'DRAFT';
 
-  const tests = [...(detail?.tests || [])].sort(byOrder).map((test, i) => ({
-    id: test.id,
-    kind: 'test',
-    label: `Тест ${i + 1}. ${test.title}`,
-    done: Boolean(test.completed || test.passed),
-  }));
+  const lessons = [...(detail?.lessons || [])]
+    .sort(byOrder)
+    .filter(isVisible)
+    .map((lesson, i) => ({
+      id: lesson.id,
+      kind: 'lesson',
+      status: lesson.status,
+      label: `Урок ${i + 1}. ${lesson.title}`,
+      done: Boolean(lesson.completed),
+    }));
+
+  const tests = [...(detail?.tests || [])]
+    .sort(byOrder)
+    .filter(isVisible)
+    .map((test, i) => ({
+      id: test.id,
+      kind: 'test',
+      status: test.status,
+      label: `Тест ${i + 1}. ${test.title}`,
+      done: Boolean(test.completed || test.passed),
+    }));
 
   return [...lessons, ...tests];
 }
@@ -48,36 +59,56 @@ function buildInfo(items) {
 export default function CourseProgram() {
   const { courseId } = useParams();
   const [searchParams] = useSearchParams();
-  const mode = searchParams.get('mode');
+  const requestedMode = searchParams.get('mode');
   const navigate = useNavigate();
 
   const [course, setCourse] = useState(null);
+  const [viewMode, setViewMode] = useState(null);
   const [moduleItems, setModuleItems] = useState({});
-  const [openModuleId, setOpenModuleId] = useState(null);
+  const [openModuleIds, setOpenModuleIds] = useState([]);
   const [activeTab, setActiveTab] = useState('course');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const isOwner = viewMode === 'owner';
 
   useEffect(() => {
     let isCancelled = false;
 
     async function loadProgram() {
       try {
-        const data = await getViewCourse(courseId, mode);
-        const modules = [...(data.modules || [])].sort(byOrder);
+        let effectiveMode = requestedMode === 'owner' ? 'owner' : null;
+        let data;
+
+        try {
+          data = await getViewCourse(courseId, effectiveMode);
+        } catch (err) {
+          if (effectiveMode !== 'owner') throw err;
+          // Не владелец: открываем курс как ученик
+          effectiveMode = null;
+          data = await getViewCourse(courseId, null);
+        }
+
+        const ownerView = effectiveMode === 'owner';
+        const modules = [...(data.modules || [])]
+          .sort(byOrder)
+          .filter((module) => ownerView || module.status !== 'DRAFT');
+
         const results = await Promise.allSettled(
-          modules.map((module) => getViewModule(module.id, mode))
+          modules.map((module) => getViewModule(module.id, effectiveMode))
         );
         if (isCancelled) return;
 
         const items = {};
         modules.forEach((module, i) => {
-          items[module.id] = results[i].status === 'fulfilled' ? buildItems(results[i].value) : [];
+          items[module.id] =
+            results[i].status === 'fulfilled' ? buildItems(results[i].value, ownerView) : [];
         });
 
+        setViewMode(effectiveMode);
         setCourse({ ...data, modules });
         setModuleItems(items);
-        setOpenModuleId(modules[0]?.id ?? null);
+        setOpenModuleIds(modules[0] ? [modules[0].id] : []);
       } catch (err) {
         if (isCancelled) return;
         console.error('Ошибка загрузки курса:', err);
@@ -92,18 +123,20 @@ export default function CourseProgram() {
     return () => {
       isCancelled = true;
     };
-  }, [courseId, mode]);
+  }, [courseId, requestedMode]);
 
   const handleWatch = (item) => {
-  const path = item.kind === 'test' ? `/test/${item.id}` : `/lesson/${item.id}`;
-  const params = new URLSearchParams();
-  if (mode) params.set('mode', mode);
-  params.set('course', courseId);
-  navigate(`${path}?${params.toString()}`);
-};
+    const path = item.kind === 'test' ? `/test/${item.id}` : `/lesson/${item.id}`;
+    const params = new URLSearchParams();
+    if (viewMode) params.set('mode', viewMode);
+    params.set('course', courseId);
+    navigate(`${path}?${params.toString()}`);
+  };
 
   const handleToggleModule = (moduleId) => {
-    setOpenModuleId((current) => (current === moduleId ? null : moduleId));
+    setOpenModuleIds((current) =>
+      current.includes(moduleId) ? current.filter((id) => id !== moduleId) : [...current, moduleId]
+    );
   };
 
   return (
@@ -150,7 +183,7 @@ export default function CourseProgram() {
           <div className={styles.modulesList}>
             {course?.modules.map((module, index) => {
               const items = moduleItems[module.id] || [];
-              const isOpen = openModuleId === module.id;
+              const isOpen = openModuleIds.includes(module.id);
               const info = buildInfo(items);
 
               return (
@@ -160,9 +193,14 @@ export default function CourseProgram() {
                     onClick={() => handleToggleModule(module.id)}
                   >
                     <div>
-                      <h3 className={styles.moduleTitle}>
-                        Модуль {index + 1}. {module.title}
-                      </h3>
+                      <div className={styles.moduleTitleRow}>
+                        <h3 className={styles.moduleTitle}>
+                          Модуль {index + 1}. {module.title}
+                        </h3>
+                        {isOwner && module.status === 'DRAFT' && (
+                          <span className={styles.draftTag}>Черновик</span>
+                        )}
+                      </div>
                       {!isOpen && info && <p className={styles.moduleInfo}>{info}</p>}
                     </div>
 
@@ -190,6 +228,9 @@ export default function CourseProgram() {
                               className={`${styles.dot} ${item.done ? styles.dotDone : styles.dotTodo}`}
                             />
                             <span className={styles.lessonLabel}>{item.label}</span>
+                            {isOwner && item.status === 'DRAFT' && (
+                              <span className={styles.draftTag}>Черновик</span>
+                            )}
                           </div>
                           <button
                             type="button"

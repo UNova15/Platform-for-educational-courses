@@ -18,15 +18,22 @@ export async function request(endpoint, options = {}) {
 
   if (!response.ok) {
     let errorMessage = `Статус ${response.status}`;
+    let backendMessage = '';
+
     try {
       const errorData = await response.json();
       if (errorData) {
-        errorMessage = errorData.detail || errorData.message || JSON.stringify(errorData);
+        backendMessage = errorData.detail || errorData.message || '';
+        errorMessage = backendMessage || JSON.stringify(errorData);
       }
     } catch {
       errorMessage = response.statusText || errorMessage;
     }
-    throw new Error(errorMessage);
+
+    const error = new Error(errorMessage);
+    error.status = response.status;
+    error.backendMessage = backendMessage;
+    throw error;
   }
 
   if (response.status === 204) {

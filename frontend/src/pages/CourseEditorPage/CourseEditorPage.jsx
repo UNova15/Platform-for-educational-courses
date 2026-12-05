@@ -11,10 +11,103 @@ import {
   publishLesson,
   deleteLesson,
   createTest,
+  updateTest,
   publishTest,
   deleteTest,
 } from '../../api/courseApi';
+import { getViewModule } from '../../api/courseViewApi';
 import styles from './CourseEditorPage.module.scss';
+
+const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+
+function normalizeLesson(lesson, moduleId) {
+  return {
+    id: lesson.id,
+    moduleId: String(moduleId),
+    title: lesson.title || '',
+    description: lesson.description || '',
+    content: lesson.content || '',
+    orderIndex: lesson.orderIndex ?? 0,
+    status: lesson.status || null,
+  };
+}
+
+function normalizeTest(test, moduleId) {
+  const question = [...(test.questions || [])].sort(byOrder)[0];
+  const options = [...(question?.options || [])].sort(byOrder).map((opt, i) => ({
+    id: opt.id ?? `${test.id}-${i}`,
+    text: opt.text || '',
+    isCorrect: Boolean(opt.isCorrect),
+  }));
+
+  return {
+    tempId: `srv-${test.id}`,
+    id: test.id,
+    moduleId: String(moduleId),
+    title: test.title || '',
+    description: test.description || '',
+    orderIndex: test.orderIndex ?? 0,
+    status: test.status || null,
+    type: question?.type === 'MULTIPLE_CHOICE' ? 'MULTIPLE' : 'SINGLE',
+    options:
+      options.length >= 2
+        ? options
+        : [
+            { id: `${test.id}-a`, text: '', isCorrect: true },
+            { id: `${test.id}-b`, text: '', isCorrect: false },
+          ],
+    error: '',
+  };
+}
+
+function buildTestPayload(test, orderIndex) {
+  return {
+    title: test.title.trim(),
+    description: test.description.trim(),
+    orderIndex,
+    questions: [
+      {
+        title: test.title.trim(),
+        orderIndex: 0,
+        type: test.type === 'SINGLE' ? 'SINGLE_CHOICE' : 'MULTIPLE_CHOICE',
+        options: test.options.map((opt, idx) => ({
+          text: opt.text.trim() || `Вариант ${idx + 1}`,
+          isCorrect: opt.isCorrect,
+          orderIndex: idx,
+        })),
+      },
+    ],
+  };
+}
+
+function StatusBadge({ status }) {
+  if (!status) return null;
+  const isPublished = status === 'PUBLISHED';
+  return (
+    <span
+      className={`${styles.statusBadge} ${isPublished ? styles.statusPublished : styles.statusDraft}`}
+    >
+      {isPublished ? 'Опубликован' : 'Черновик'}
+    </span>
+  );
+}
+
+function EditIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8257e5" strokeWidth="2">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  );
+}
+
+function TrashIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </svg>
+  );
+}
 
 export default function CourseEditorPage() {
   const { courseId } = useParams();
@@ -50,13 +143,39 @@ export default function CourseEditorPage() {
     async function loadCourseData() {
       try {
         const courseData = await getCourseById(courseId);
+        const loadedModules = [...(courseData?.modules || [])].sort(byOrder);
+
+        const details = await Promise.allSettled(
+          loadedModules.map((m) => getViewModule(m.id, 'owner'))
+        );
         if (isCancelled) return;
 
-        if (courseData && Array.isArray(courseData.modules)) {
-          setModules(courseData.modules);
-          if (courseData.modules.length > 0) {
-            setSelectedModuleId((current) => current || String(courseData.modules[0].id));
+        const loadedLessons = [];
+        const loadedTests = [];
+        let hasFailedModule = false;
+
+        loadedModules.forEach((m, i) => {
+          if (details[i].status !== 'fulfilled') {
+            hasFailedModule = true;
+            return;
           }
+          const detail = details[i].value;
+          [...(detail?.lessons || [])]
+            .sort(byOrder)
+            .forEach((l) => loadedLessons.push(normalizeLesson(l, m.id)));
+          [...(detail?.tests || [])]
+            .sort(byOrder)
+            .forEach((t) => loadedTests.push(normalizeTest(t, m.id)));
+        });
+
+        setModules(loadedModules);
+        setLessons(loadedLessons);
+        setTests(loadedTests);
+        setSelectedModuleId((current) =>
+          current || (loadedModules[0] ? String(loadedModules[0].id) : '')
+        );
+        if (hasFailedModule) {
+          setPageError('Не удалось загрузить уроки и тесты некоторых модулей.');
         }
       } catch (err) {
         if (isCancelled) return;
@@ -80,6 +199,16 @@ export default function CourseEditorPage() {
     setActiveTab(tab);
   }
 
+  /* ---------- Модули ---------- */
+
+  function resetModuleForm() {
+    setIsModuleFormVisible(false);
+    setEditingModuleId(null);
+    setModuleTitle('');
+    setModuleDesc('');
+    setModuleError('');
+  }
+
   function handleOpenAddModule() {
     setEditingModuleId(null);
     setModuleTitle('');
@@ -96,21 +225,24 @@ export default function CourseEditorPage() {
     setIsModuleFormVisible(true);
   }
 
-  function handleCancelModule() {
-    setIsModuleFormVisible(false);
-    setEditingModuleId(null);
-    setModuleTitle('');
-    setModuleDesc('');
-    setModuleError('');
-  }
+  async function persistModule() {
+    const data = { title: moduleTitle.trim(), description: moduleDesc.trim() };
 
-  function handleModuleTitleChange(e) {
-    setModuleTitle(e.target.value);
-    if (moduleError) setModuleError('');
-  }
+    if (editingModuleId) {
+      const existing = modules.find((m) => m.id === editingModuleId);
+      await updateModule(editingModuleId, { ...data, orderIndex: existing?.orderIndex ?? 0 });
+      setModules((prev) => prev.map((m) => (m.id === editingModuleId ? { ...m, ...data } : m)));
+      return editingModuleId;
+    }
 
-  function handleModuleDescChange(e) {
-    setModuleDesc(e.target.value);
+    const orderIndex = modules.length;
+    const res = await createModule(courseId, { ...data, orderIndex });
+    const id = res?.moduleId ?? res?.id;
+    if (id == null) throw new Error('Сервер не вернул id модуля. Обновите страницу.');
+
+    setModules((prev) => [...prev, { id, ...data, orderIndex, status: 'DRAFT' }]);
+    setSelectedModuleId((current) => current || String(id));
+    return id;
   }
 
   async function handleSaveModule() {
@@ -120,39 +252,8 @@ export default function CourseEditorPage() {
     }
     try {
       setIsLoading(true);
-      if (editingModuleId) {
-        await updateModule(editingModuleId, {
-          title: moduleTitle.trim(),
-          description: moduleDesc.trim(),
-          orderIndex: 0,
-        });
-        setModules((prev) =>
-          prev.map((m) =>
-            m.id === editingModuleId
-              ? { ...m, title: moduleTitle.trim(), description: moduleDesc.trim() }
-              : m
-          )
-        );
-      } else {
-        const res = await createModule(courseId, {
-          title: moduleTitle.trim(),
-          description: moduleDesc.trim(),
-          orderIndex: modules.length,
-        });
-        const created = {
-          id: res?.moduleId || res?.id || Date.now(),
-          title: moduleTitle.trim(),
-          description: moduleDesc.trim(),
-        };
-        setModules((prev) => [...prev, created]);
-        if (!selectedModuleId) {
-          setSelectedModuleId(String(created.id));
-        }
-      }
-      setIsModuleFormVisible(false);
-      setEditingModuleId(null);
-      setModuleTitle('');
-      setModuleDesc('');
+      await persistModule();
+      resetModuleForm();
     } catch (err) {
       alert(`Ошибка при сохранении модуля: ${err.message}`);
     } finally {
@@ -161,14 +262,16 @@ export default function CourseEditorPage() {
   }
 
   async function handlePublishModuleClick() {
-    if (!editingModuleId) {
-      await handleSaveModule();
+    if (!moduleTitle.trim()) {
+      setModuleError('Незаполнено обязательное поле: Название');
       return;
     }
     try {
       setIsLoading(true);
-      await publishModule(editingModuleId);
-      setIsModuleFormVisible(false);
+      const id = await persistModule();
+      await publishModule(id);
+      setModules((prev) => prev.map((m) => (m.id === id ? { ...m, status: 'PUBLISHED' } : m)));
+      resetModuleForm();
     } catch (err) {
       alert(`Ошибка при публикации модуля: ${err.message}`);
     } finally {
@@ -181,12 +284,17 @@ export default function CourseEditorPage() {
     try {
       setIsLoading(true);
       await deleteModule(id);
-      setModules((prev) => prev.filter((m) => m.id !== id));
+
+      const remaining = modules.filter((m) => m.id !== id);
+      setModules(remaining);
+      setLessons((prev) => prev.filter((l) => String(l.moduleId) !== String(id)));
+      setTests((prev) => prev.filter((t) => String(t.moduleId) !== String(id)));
+
       if (selectedModuleId === String(id)) {
-        setSelectedModuleId(modules[0]?.id ? String(modules[0].id) : '');
+        setSelectedModuleId(remaining[0] ? String(remaining[0].id) : '');
       }
       if (editingModuleId === id) {
-        setIsModuleFormVisible(false);
+        resetModuleForm();
       }
     } catch (err) {
       alert(`Ошибка при удалении модуля: ${err.message}`);
@@ -199,12 +307,23 @@ export default function CourseEditorPage() {
     setSelectedModuleId(e.target.value);
   }
 
+  /* ---------- Уроки ---------- */
+
+  function resetLessonForm() {
+    setIsLessonFormVisible(false);
+    setEditingLessonId(null);
+    setLessonTitle('');
+    setLessonDesc('');
+    setLessonContent('');
+    setLessonError('');
+  }
+
   function handleOpenAddLesson() {
     if (modules.length === 0) {
       alert('Сначала создайте хотя бы один модуль!');
       return;
     }
-    if (!selectedModuleId && modules.length > 0) {
+    if (!selectedModuleId) {
       setSelectedModuleId(String(modules[0].id));
     }
     setEditingLessonId(null);
@@ -224,13 +343,40 @@ export default function CourseEditorPage() {
     setIsLessonFormVisible(true);
   }
 
-  function handleCancelLesson() {
-    setIsLessonFormVisible(false);
-    setEditingLessonId(null);
-    setLessonTitle('');
-    setLessonDesc('');
-    setLessonContent('');
-    setLessonError('');
+  async function persistLesson(moduleId) {
+    const data = {
+      title: lessonTitle.trim(),
+      description: lessonDesc.trim(),
+      content: lessonContent.trim(),
+    };
+
+    if (editingLessonId) {
+      const existing = lessons.find((l) => l.id === editingLessonId);
+      await updateLesson(editingLessonId, {
+        ...data,
+        type: 'TEXT',
+        orderIndex: existing?.orderIndex ?? 0,
+        mandatory: true,
+      });
+      setLessons((prev) => prev.map((l) => (l.id === editingLessonId ? { ...l, ...data } : l)));
+      return editingLessonId;
+    }
+
+    const orderIndex = lessons.filter((l) => String(l.moduleId) === String(moduleId)).length;
+    const res = await createLesson(moduleId, {
+      ...data,
+      type: 'TEXT',
+      orderIndex,
+      mandatory: true,
+    });
+    const id = res?.lessonId ?? res?.id;
+    if (id == null) throw new Error('Сервер не вернул id урока. Обновите страницу.');
+
+    setLessons((prev) => [
+      ...prev,
+      { id, moduleId: String(moduleId), ...data, orderIndex, status: 'DRAFT' },
+    ]);
+    return id;
   }
 
   async function handleSaveLesson() {
@@ -246,50 +392,8 @@ export default function CourseEditorPage() {
 
     try {
       setIsLoading(true);
-      if (editingLessonId) {
-        await updateLesson(editingLessonId, {
-          title: lessonTitle.trim(),
-          description: lessonDesc.trim(),
-          content: lessonContent.trim(),
-          type: 'TEXT',
-          orderIndex: 0,
-          mandatory: true,
-        });
-        setLessons((prev) =>
-          prev.map((l) =>
-            l.id === editingLessonId
-              ? {
-                  ...l,
-                  title: lessonTitle.trim(),
-                  description: lessonDesc.trim(),
-                  content: lessonContent.trim(),
-                }
-              : l
-          )
-        );
-      } else {
-        const res = await createLesson(currentModuleId, {
-          title: lessonTitle.trim(),
-          content: lessonContent.trim(),
-          type: 'TEXT',
-          orderIndex: lessons.length,
-          mandatory: true,
-        });
-        const createdId = res?.lessonId || res?.id || Date.now();
-        const created = {
-          id: createdId,
-          moduleId: currentModuleId,
-          title: lessonTitle.trim(),
-          description: lessonDesc.trim(),
-          content: lessonContent.trim(),
-        };
-        setLessons((prev) => [...prev, created]);
-      }
-      setIsLessonFormVisible(false);
-      setEditingLessonId(null);
-      setLessonTitle('');
-      setLessonDesc('');
-      setLessonContent('');
+      await persistLesson(currentModuleId);
+      resetLessonForm();
     } catch (err) {
       alert(`Ошибка при сохранении урока: ${err.message}`);
     } finally {
@@ -303,30 +407,17 @@ export default function CourseEditorPage() {
       return;
     }
     const currentModuleId = selectedModuleId || (modules[0] && String(modules[0].id));
+    if (!currentModuleId) {
+      alert('Выберите модуль, к которому будет привязан урок!');
+      return;
+    }
+
     try {
       setIsLoading(true);
-      let targetId = editingLessonId;
-      if (!targetId) {
-        const res = await createLesson(currentModuleId, {
-          title: lessonTitle.trim(),
-          content: lessonContent.trim(),
-          type: 'TEXT',
-          orderIndex: lessons.length,
-          mandatory: true,
-        });
-        targetId = res?.lessonId || res?.id || Date.now();
-        const created = {
-          id: targetId,
-          moduleId: currentModuleId,
-          title: lessonTitle.trim(),
-          description: lessonDesc.trim(),
-          content: lessonContent.trim(),
-        };
-        setLessons((prev) => [...prev, created]);
-      }
-      await publishLesson(targetId);
-      setIsLessonFormVisible(false);
-      setEditingLessonId(null);
+      const id = await persistLesson(currentModuleId);
+      await publishLesson(id);
+      setLessons((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'PUBLISHED' } : l)));
+      resetLessonForm();
     } catch (err) {
       alert(`Ошибка при публикации урока: ${err.message}`);
     } finally {
@@ -341,7 +432,7 @@ export default function CourseEditorPage() {
       await deleteLesson(id);
       setLessons((prev) => prev.filter((l) => l.id !== id));
       if (editingLessonId === id) {
-        setIsLessonFormVisible(false);
+        resetLessonForm();
       }
     } catch (err) {
       alert(`Ошибка при удалении урока: ${err.message}`);
@@ -350,22 +441,27 @@ export default function CourseEditorPage() {
     }
   }
 
+  /* ---------- Тесты ---------- */
+
   function handleAddTestCard() {
     if (modules.length === 0) {
       alert('Сначала создайте хотя бы один модуль для привязки теста!');
       return;
     }
     const targetModuleId = selectedModuleId || String(modules[0].id);
+    const now = Date.now();
     const newTest = {
-      tempId: Date.now(),
+      tempId: now,
       id: null,
       moduleId: targetModuleId,
       title: '',
       description: '',
+      orderIndex: 0,
+      status: null,
       type: 'SINGLE',
       options: [
-        { id: Date.now() + 1, text: '', isCorrect: true },
-        { id: Date.now() + 2, text: '', isCorrect: false },
+        { id: now + 1, text: '', isCorrect: true },
+        { id: now + 2, text: '', isCorrect: false },
       ],
       error: '',
     };
@@ -446,55 +542,50 @@ export default function CourseEditorPage() {
     );
   }
 
-  async function handleSaveTest(test) {
+  async function persistTest(test) {
     if (!test.title.trim()) {
       setTests((prev) =>
         prev.map((t) =>
           t.tempId === test.tempId ? { ...t, error: 'Незаполнено обязательное поле: Название' } : t
         )
       );
-      return;
+      return null;
     }
 
-    const hasCorrectAnswer = test.options.some((opt) => opt.isCorrect);
-    if (!hasCorrectAnswer) {
+    if (!test.options.some((opt) => opt.isCorrect)) {
       alert('Отметьте хотя бы один правильный ответ!');
-      return;
+      return null;
     }
 
     const targetModuleId = test.moduleId || selectedModuleId || (modules[0] && modules[0].id);
     if (!targetModuleId) {
       alert('Сначала создайте и выберите модуль для теста!');
-      return;
+      return null;
     }
 
+    if (test.id) {
+      await updateTest(test.id, buildTestPayload(test, test.orderIndex ?? 0));
+      return test.id;
+    }
+
+    const orderIndex = tests.filter((t) => String(t.moduleId) === String(targetModuleId)).length;
+    const res = await createTest(targetModuleId, buildTestPayload(test, orderIndex));
+    const id = res?.testId ?? res?.id;
+    if (id == null) throw new Error('Сервер не вернул id теста. Обновите страницу.');
+
+    setTests((prev) =>
+      prev.map((item) =>
+        item.tempId === test.tempId ? { ...item, id, orderIndex, status: 'DRAFT' } : item
+      )
+    );
+    return id;
+  }
+
+  async function handleSaveTest(test) {
     try {
       setIsLoading(true);
-      const payload = {
-        title: test.title.trim(),
-        description: test.description.trim(),
-        orderIndex: tests.length,
-        questions: [
-          {
-            title: test.title.trim(),
-            orderIndex: 0,
-            type: test.type === 'SINGLE' ? 'SINGLE_CHOICE' : 'MULTIPLE_CHOICE',
-            options: test.options.map((opt, idx) => ({
-              text: opt.text.trim() || `Вариант ${idx + 1}`,
-              isCorrect: opt.isCorrect,
-              orderIndex: idx,
-            })),
-          },
-        ],
-      };
-
-      const res = await createTest(targetModuleId, payload);
-      const createdId = res?.testId || res?.id || test.tempId;
-
-      setTests((prev) =>
-        prev.map((item) => (item.tempId === test.tempId ? { ...item, id: createdId } : item))
-      );
-      alert('Тест успешно сохранён!');
+      const id = await persistTest(test);
+      if (id) alert('Тест успешно сохранён!');
     } catch (err) {
       alert(`Ошибка сохранения теста: ${err.message}`);
     } finally {
@@ -505,12 +596,14 @@ export default function CourseEditorPage() {
   async function handlePublishTest(test) {
     try {
       setIsLoading(true);
-      let targetId = test.id;
-      if (!targetId) {
-        await handleSaveTest(test);
-        return;
-      }
-      await publishTest(targetId);
+      const id = await persistTest(test);
+      if (!id) return;
+      await publishTest(id);
+      setTests((prev) =>
+        prev.map((item) =>
+          item.tempId === test.tempId ? { ...item, id, status: 'PUBLISHED' } : item
+        )
+      );
       alert('Тест успешно опубликован!');
     } catch (err) {
       alert(`Ошибка публикации теста: ${err.message}`);
@@ -521,6 +614,7 @@ export default function CourseEditorPage() {
 
   async function handleDeleteTest(test) {
     if (test.id) {
+      if (!window.confirm('Удалить тест?')) return;
       try {
         await deleteTest(test.id);
       } catch (err) {
@@ -531,12 +625,35 @@ export default function CourseEditorPage() {
     setTests((prev) => prev.filter((item) => item.tempId !== test.tempId));
   }
 
-  function handleCancelTest(test) {
-    setTests((prev) => prev.filter((item) => item.tempId !== test.tempId));
+  async function handleCancelTest(test) {
+    if (!test.id) {
+      setTests((prev) => prev.filter((item) => item.tempId !== test.tempId));
+      return;
+    }
+
+    // Сохранённый тест: откатываем несохранённые правки к версии с сервера
+    try {
+      const detail = await getViewModule(test.moduleId, 'owner');
+      const fresh = (detail?.tests || []).find((t) => t.id === test.id);
+      if (fresh) {
+        setTests((prev) =>
+          prev.map((item) =>
+            item.tempId === test.tempId
+              ? { ...normalizeTest(fresh, test.moduleId), tempId: test.tempId }
+              : item
+          )
+        );
+      }
+    } catch {
+      // оставляем форму как есть
+    }
   }
 
   const currentLessons = lessons.filter(
     (l) => !selectedModuleId || String(l.moduleId) === String(selectedModuleId)
+  );
+  const currentTests = tests.filter(
+    (t) => !selectedModuleId || String(t.moduleId) === String(selectedModuleId)
   );
 
   return (
@@ -577,40 +694,24 @@ export default function CourseEditorPage() {
             <div className={styles.plashkasList}>
               {modules.map((m) => (
                 <div key={m.id} className={styles.plashka}>
-                  <span className={styles.plashkaTitle}>{m.title}</span>
+                  <div className={styles.plashkaMain}>
+                    <span className={styles.plashkaTitle}>{m.title}</span>
+                    <StatusBadge status={m.status} />
+                  </div>
                   <div className={styles.plashkaActions}>
                     <button
                       type="button"
                       className={styles.iconButton}
                       onClick={() => handleEditModuleClick(m)}
                     >
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#8257e5"
-                        strokeWidth="2"
-                      >
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
+                      <EditIcon />
                     </button>
                     <button
                       type="button"
                       className={styles.iconButton}
                       onClick={() => handleDeleteModuleClick(m.id)}
                     >
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#ef4444"
-                        strokeWidth="2"
-                      >
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
+                      <TrashIcon />
                     </button>
                   </div>
                 </div>
@@ -623,21 +724,8 @@ export default function CourseEditorPage() {
                   <h3 className={styles.subCardTitle}>
                     {editingModuleId ? 'Редактирование модуля' : 'Новый модуль'}
                   </h3>
-                  <button
-                    type="button"
-                    className={styles.deleteTopButton}
-                    onClick={handleCancelModule}
-                  >
-                    <svg
-                      width="22"
-                      height="22"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#ef4444"
-                      strokeWidth="2"
-                    >
-                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    </svg>
+                  <button type="button" className={styles.deleteTopButton} onClick={resetModuleForm}>
+                    <TrashIcon size={22} />
                   </button>
                 </div>
 
@@ -651,7 +739,10 @@ export default function CourseEditorPage() {
                     type="text"
                     placeholder="Название модуля"
                     value={moduleTitle}
-                    onChange={handleModuleTitleChange}
+                    onChange={(e) => {
+                      setModuleTitle(e.target.value);
+                      if (moduleError) setModuleError('');
+                    }}
                     className={`${styles.input} ${moduleError ? styles.hasError : ''}`}
                   />
                   {moduleError && <span className={styles.errorText}>{moduleError}</span>}
@@ -662,7 +753,7 @@ export default function CourseEditorPage() {
                   <textarea
                     placeholder="Описание модуля"
                     value={moduleDesc}
-                    onChange={handleModuleDescChange}
+                    onChange={(e) => setModuleDesc(e.target.value)}
                     className={styles.textarea}
                   />
                 </div>
@@ -684,11 +775,7 @@ export default function CourseEditorPage() {
                   >
                     Опубликовать
                   </button>
-                  <button
-                    type="button"
-                    className={styles.cancelButton}
-                    onClick={handleCancelModule}
-                  >
+                  <button type="button" className={styles.cancelButton} onClick={resetModuleForm}>
                     Отмена
                   </button>
                 </div>
@@ -723,40 +810,24 @@ export default function CourseEditorPage() {
             <div className={styles.plashkasList}>
               {currentLessons.map((l) => (
                 <div key={l.id} className={styles.plashka}>
-                  <span className={styles.plashkaTitle}>{l.title}</span>
+                  <div className={styles.plashkaMain}>
+                    <span className={styles.plashkaTitle}>{l.title}</span>
+                    <StatusBadge status={l.status} />
+                  </div>
                   <div className={styles.plashkaActions}>
                     <button
                       type="button"
                       className={styles.iconButton}
                       onClick={() => handleEditLessonClick(l)}
                     >
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#8257e5"
-                        strokeWidth="2"
-                      >
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
+                      <EditIcon />
                     </button>
                     <button
                       type="button"
                       className={styles.iconButton}
                       onClick={() => handleDeleteLesson(l.id)}
                     >
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#ef4444"
-                        strokeWidth="2"
-                      >
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
+                      <TrashIcon />
                     </button>
                   </div>
                 </div>
@@ -769,21 +840,8 @@ export default function CourseEditorPage() {
                   <h3 className={styles.subCardTitle}>
                     {editingLessonId ? 'Редактирование урока' : 'Новый урок'}
                   </h3>
-                  <button
-                    type="button"
-                    className={styles.deleteTopButton}
-                    onClick={handleCancelLesson}
-                  >
-                    <svg
-                      width="22"
-                      height="22"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#ef4444"
-                      strokeWidth="2"
-                    >
-                      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    </svg>
+                  <button type="button" className={styles.deleteTopButton} onClick={resetLessonForm}>
+                    <TrashIcon size={22} />
                   </button>
                 </div>
 
@@ -838,7 +896,7 @@ export default function CourseEditorPage() {
                       <button
                         type="button"
                         className={styles.cancelButton}
-                        onClick={handleCancelLesson}
+                        onClick={resetLessonForm}
                       >
                         Отмена
                       </button>
@@ -886,25 +944,19 @@ export default function CourseEditorPage() {
             </button>
 
             <div className={styles.cardsStack}>
-              {tests.map((test, idx) => (
+              {currentTests.map((test, idx) => (
                 <div key={test.tempId} className={styles.twoColCard}>
                   <div className={styles.cardHeader}>
-                    <h3 className={styles.subCardTitle}>Тест №{idx + 1}</h3>
+                    <div className={styles.plashkaMain}>
+                      <h3 className={styles.subCardTitle}>Тест №{idx + 1}</h3>
+                      <StatusBadge status={test.status} />
+                    </div>
                     <button
                       type="button"
                       className={styles.deleteTopButton}
                       onClick={() => handleDeleteTest(test)}
                     >
-                      <svg
-                        width="22"
-                        height="22"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#ef4444"
-                        strokeWidth="2"
-                      >
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
+                      <TrashIcon size={22} />
                     </button>
                   </div>
 
@@ -1039,16 +1091,7 @@ export default function CourseEditorPage() {
                                 className={styles.optionDeleteBtn}
                                 onClick={() => handleDeleteTestOption(test.tempId, opt.id)}
                               >
-                                <svg
-                                  width="20"
-                                  height="20"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="#ef4444"
-                                  strokeWidth="2"
-                                >
-                                  <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                </svg>
+                                <TrashIcon />
                               </button>
                             </div>
                           ))}

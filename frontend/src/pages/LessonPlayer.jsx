@@ -51,9 +51,11 @@ const LessonPlayer = () => {
     if (!courseId) return undefined;
     let isCancelled = false;
 
+    const isVisible = (item) => isOwner || item.status !== 'DRAFT';
+
     getViewCourse(courseId, mode)
       .then(async (courseData) => {
-        const modules = [...(courseData?.modules || [])].sort(byOrder);
+        const modules = [...(courseData?.modules || [])].sort(byOrder).filter(isVisible);
         const details = await Promise.allSettled(modules.map((m) => getViewModule(m.id, mode)));
         if (isCancelled) return;
 
@@ -64,7 +66,7 @@ const LessonPlayer = () => {
             title: m.title,
             lessons:
               details[i].status === 'fulfilled'
-                ? [...(details[i].value?.lessons || [])].sort(byOrder)
+                ? [...(details[i].value?.lessons || [])].sort(byOrder).filter(isVisible)
                 : [],
           })),
         });
@@ -74,7 +76,7 @@ const LessonPlayer = () => {
     return () => {
       isCancelled = true;
     };
-  }, [courseId, mode]);
+  }, [courseId, mode, isOwner]);
 
   const isLoading = lessonState.id !== lessonId;
   const { lesson, error } = lessonState;
@@ -92,7 +94,7 @@ const LessonPlayer = () => {
     currentIndex >= 0 && currentIndex < flatLessons.length - 1
       ? flatLessons[currentIndex + 1]
       : null;
-  const currentModule = currentIndex >= 0 ? flatLessons[currentIndex] : null;
+  const currentEntry = currentIndex >= 0 ? flatLessons[currentIndex] : null;
 
   const doneCount = flatLessons.filter(isDone).length;
   const percent = flatLessons.length ? Math.round((doneCount / flatLessons.length) * 100) : 0;
@@ -129,10 +131,13 @@ const LessonPlayer = () => {
   };
 
   const currentDone = isDone(lesson) || doneIds.includes(String(lessonId));
-  const currentModuleTitle = currentModule
-    ? `Модуль ${currentModule.moduleIndex + 1}. ${
-        course.modules[currentModule.moduleIndex].title
-      }`
+
+  let completeLabel = 'Отметить пройденным';
+  if (currentDone) completeLabel = 'Урок пройден ✓';
+  else if (isSaving) completeLabel = 'Сохранение...';
+
+  const currentModuleTitle = currentEntry
+    ? `Модуль ${currentEntry.moduleIndex + 1}. ${course.modules[currentEntry.moduleIndex].title}`
     : '';
 
   return (
@@ -216,7 +221,7 @@ const LessonPlayer = () => {
                       disabled={isSaving || currentDone}
                       onClick={handleComplete}
                     >
-                      {currentDone ? 'Урок пройден ✓' : isSaving ? 'Сохранение...' : 'Отметить пройденным'}
+                      {completeLabel}
                     </button>
                   )}
                   <button

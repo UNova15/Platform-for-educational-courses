@@ -104,7 +104,7 @@ function RegistrationForm({ onClose, onSwitchToLogin }) {
 
     setIsSubmitting(true);
     try {
-      await registerUser({ username: trimmedLogin, email: trimmedEmail, password });
+      await registerUser({ login: trimmedLogin, email: trimmedEmail, password });
       setCodeSentAt(Date.now());
       setResendCount(0);
       setFailedAttempts(0);

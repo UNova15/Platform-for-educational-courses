@@ -3,13 +3,14 @@ import { request } from './apiClient';
 export function loginUser({ email, password }) {
   return request('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ login: email, email, password }),
   });
 }
-export function registerUser({ username, email, password }) {
+
+export function registerUser({ login, email, password }) {
   return request('/auth/registration', {
     method: 'POST',
-    body: JSON.stringify({ username, email, password }),
+    body: JSON.stringify({ login, email, password }),
   });
 }
 
@@ -21,7 +22,7 @@ export function confirmRegistrationCode({ email, code }) {
 }
 
 export function resendRegistrationCode({ email }) {
-  return request('/auth/registration/resend', {
+  return request('/auth/code/resend', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });
