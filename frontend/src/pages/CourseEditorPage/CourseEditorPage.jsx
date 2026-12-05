@@ -15,10 +15,29 @@ import {
   publishTest,
   deleteTest,
 } from '../../api/courseApi';
-import { getViewModule } from '../../api/courseViewApi';
 import styles from './CourseEditorPage.module.scss';
+import { getViewModule, getViewTest, getViewLesson } from '../../api/courseViewApi';
 
 const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+
+let uidCounter = 0;
+function uid() {
+  uidCounter += 1;
+  return `local-${Date.now()}-${uidCounter}`;
+}
+
+function createEmptyOption(isCorrect = false) {
+  return { id: uid(), text: '', isCorrect };
+}
+
+function createEmptyQuestion() {
+  return {
+    id: uid(),
+    title: '',
+    type: 'SINGLE',
+    options: [createEmptyOption(true), createEmptyOption(false)],
+  };
+}
 
 function normalizeLesson(lesson, moduleId) {
   return {
@@ -28,17 +47,36 @@ function normalizeLesson(lesson, moduleId) {
     description: lesson.description || '',
     content: lesson.content || '',
     orderIndex: lesson.orderIndex ?? 0,
+    mandatory: lesson.mandatory ?? true,
     status: lesson.status || null,
+  };
+}
+function normalizeQuestion(question, testId, index) {
+  const options = [...(question.options || [])].sort(byOrder).map((opt, i) => ({
+    id: opt.id != null ? `opt-${opt.id}` : `${testId}-${index}-${i}`,
+    text: opt.option ?? opt.text ?? '',
+    isCorrect: Boolean(opt.isCorrect),
+  }));
+
+  const correctCount = options.filter((opt) => opt.isCorrect).length;
+  let type = correctCount > 1 ? 'MULTIPLE' : 'SINGLE';
+  if (question.type) {
+    type = question.type === 'MULTIPLE_CHOICE' ? 'MULTIPLE' : 'SINGLE';
+  }
+
+  return {
+    id: question.id != null ? `q-${question.id}` : `${testId}-q-${index}`,
+    title: question.question ?? question.title ?? question.text ?? '',
+    type,
+    options:
+      options.length >= 2 ? options : [createEmptyOption(true), createEmptyOption(false)],
   };
 }
 
 function normalizeTest(test, moduleId) {
-  const question = [...(test.questions || [])].sort(byOrder)[0];
-  const options = [...(question?.options || [])].sort(byOrder).map((opt, i) => ({
-    id: opt.id ?? `${test.id}-${i}`,
-    text: opt.text || '',
-    isCorrect: Boolean(opt.isCorrect),
-  }));
+  const questions = [...(test.questions || [])]
+    .sort(byOrder)
+    .map((q, i) => normalizeQuestion(q, test.id, i));
 
   return {
     tempId: `srv-${test.id}`,
@@ -48,15 +86,9 @@ function normalizeTest(test, moduleId) {
     description: test.description || '',
     orderIndex: test.orderIndex ?? 0,
     status: test.status || null,
-    type: question?.type === 'MULTIPLE_CHOICE' ? 'MULTIPLE' : 'SINGLE',
-    options:
-      options.length >= 2
-        ? options
-        : [
-            { id: `${test.id}-a`, text: '', isCorrect: true },
-            { id: `${test.id}-b`, text: '', isCorrect: false },
-          ],
+    questions: questions.length > 0 ? questions : [createEmptyQuestion()],
     error: '',
+    questionsError: '',
   };
 }
 
@@ -65,19 +97,37 @@ function buildTestPayload(test, orderIndex) {
     title: test.title.trim(),
     description: test.description.trim(),
     orderIndex,
-    questions: [
-      {
-        title: test.title.trim(),
-        orderIndex: 0,
-        type: test.type === 'SINGLE' ? 'SINGLE_CHOICE' : 'MULTIPLE_CHOICE',
-        options: test.options.map((opt, idx) => ({
-          text: opt.text.trim() || `Вариант ${idx + 1}`,
-          isCorrect: opt.isCorrect,
-          orderIndex: idx,
-        })),
-      },
-    ],
+    questions: test.questions.map((question, qIdx) => ({
+      question: question.title.trim(),
+      orderIndex: qIdx,
+      type: question.type === 'SINGLE' ? 'SINGLE_CHOICE' : 'MULTIPLE_CHOICE',
+      options: question.options.map((opt, idx) => ({
+        option: opt.text.trim(),
+        isCorrect: opt.isCorrect,
+        orderIndex: idx,
+      })),
+    })),
   };
+}
+function validateQuestions(test) {
+  for (let i = 0; i < test.questions.length; i += 1) {
+    const question = test.questions[i];
+    const number = i + 1;
+
+    if (!question.title.trim()) {
+      return `Вопрос ${number}: введите текст вопроса`;
+    }
+    if (question.options.length < 2) {
+      return `Вопрос ${number}: нужно минимум 2 варианта ответа`;
+    }
+    if (question.options.some((opt) => !opt.text.trim())) {
+      return `Вопрос ${number}: заполните текст всех вариантов ответа`;
+    }
+    if (!question.options.some((opt) => opt.isCorrect)) {
+      return `Вопрос ${number}: отметьте правильный ответ`;
+    }
+  }
+  return '';
 }
 
 function StatusBadge({ status }) {
@@ -135,7 +185,7 @@ export default function CourseEditorPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [pageError, setPageError] = useState('');
 
-  useEffect(() => {
+    useEffect(() => {
     if (!courseId) return;
 
     let isCancelled = false;
@@ -150,23 +200,42 @@ export default function CourseEditorPage() {
         );
         if (isCancelled) return;
 
-        const loadedLessons = [];
-        const loadedTests = [];
-        let hasFailedModule = false;
+        const lessonRefs = [];
+        const testRefs = [];
+        let hasFailed = false;
 
         loadedModules.forEach((m, i) => {
           if (details[i].status !== 'fulfilled') {
-            hasFailedModule = true;
+            hasFailed = true;
             return;
           }
           const detail = details[i].value;
-          [...(detail?.lessons || [])]
-            .sort(byOrder)
-            .forEach((l) => loadedLessons.push(normalizeLesson(l, m.id)));
-          [...(detail?.tests || [])]
-            .sort(byOrder)
-            .forEach((t) => loadedTests.push(normalizeTest(t, m.id)));
+          (detail?.lessons || []).forEach((l) => lessonRefs.push({ moduleId: m.id, lesson: l }));
+          (detail?.tests || []).forEach((t) => testRefs.push({ moduleId: m.id, test: t }));
         });
+
+        // В списке модуля уроки и тесты приходят кратко, поэтому загружаем каждый полностью
+        const [fullLessons, fullTests] = await Promise.all([
+          Promise.allSettled(lessonRefs.map((ref) => getViewLesson(ref.lesson.id, 'owner'))),
+          Promise.allSettled(testRefs.map((ref) => getViewTest(ref.test.id, 'owner'))),
+        ]);
+        if (isCancelled) return;
+
+        const loadedLessons = lessonRefs
+          .map((ref, i) => {
+            const full = fullLessons[i].status === 'fulfilled' ? fullLessons[i].value : null;
+            if (!full) hasFailed = true;
+            return normalizeLesson({ ...ref.lesson, ...(full || {}) }, ref.moduleId);
+          })
+          .sort(byOrder);
+
+        const loadedTests = testRefs
+          .map((ref, i) => {
+            const full = fullTests[i].status === 'fulfilled' ? fullTests[i].value : null;
+            if (!full) hasFailed = true;
+            return normalizeTest({ ...ref.test, ...(full || {}) }, ref.moduleId);
+          })
+          .sort(byOrder);
 
         setModules(loadedModules);
         setLessons(loadedLessons);
@@ -174,8 +243,8 @@ export default function CourseEditorPage() {
         setSelectedModuleId((current) =>
           current || (loadedModules[0] ? String(loadedModules[0].id) : '')
         );
-        if (hasFailedModule) {
-          setPageError('Не удалось загрузить уроки и тесты некоторых модулей.');
+        if (hasFailed) {
+          setPageError('Не удалось загрузить часть уроков или тестов.');
         }
       } catch (err) {
         if (isCancelled) return;
@@ -199,7 +268,6 @@ export default function CourseEditorPage() {
     setActiveTab(tab);
   }
 
-  /* ---------- Модули ---------- */
 
   function resetModuleForm() {
     setIsModuleFormVisible(false);
@@ -307,7 +375,6 @@ export default function CourseEditorPage() {
     setSelectedModuleId(e.target.value);
   }
 
-  /* ---------- Уроки ---------- */
 
   function resetLessonForm() {
     setIsLessonFormVisible(false);
@@ -356,7 +423,7 @@ export default function CourseEditorPage() {
         ...data,
         type: 'TEXT',
         orderIndex: existing?.orderIndex ?? 0,
-        mandatory: true,
+        mandatory: existing?.mandatory ?? true,
       });
       setLessons((prev) => prev.map((l) => (l.id === editingLessonId ? { ...l, ...data } : l)));
       return editingLessonId;
@@ -441,7 +508,19 @@ export default function CourseEditorPage() {
     }
   }
 
-  /* ---------- Тесты ---------- */
+  function patchTest(testTempId, updater) {
+    setTests((prev) =>
+      prev.map((item) => (item.tempId === testTempId ? updater(item) : item))
+    );
+  }
+
+  function patchQuestion(testTempId, questionId, updater) {
+    patchTest(testTempId, (item) => ({
+      ...item,
+      questionsError: '',
+      questions: item.questions.map((q) => (q.id === questionId ? updater(q) : q)),
+    }));
+  }
 
   function handleAddTestCard() {
     if (modules.length === 0) {
@@ -449,111 +528,113 @@ export default function CourseEditorPage() {
       return;
     }
     const targetModuleId = selectedModuleId || String(modules[0].id);
-    const now = Date.now();
     const newTest = {
-      tempId: now,
+      tempId: uid(),
       id: null,
       moduleId: targetModuleId,
       title: '',
       description: '',
       orderIndex: 0,
       status: null,
-      type: 'SINGLE',
-      options: [
-        { id: now + 1, text: '', isCorrect: true },
-        { id: now + 2, text: '', isCorrect: false },
-      ],
+      questions: [createEmptyQuestion()],
       error: '',
+      questionsError: '',
     };
     setTests((prev) => [...prev, newTest]);
   }
 
   function handleTestFieldChange(tempId, field, value) {
-    setTests((prev) =>
-      prev.map((item) => (item.tempId === tempId ? { ...item, [field]: value, error: '' } : item))
-    );
+    patchTest(tempId, (item) => ({ ...item, [field]: value, error: '' }));
   }
 
-  function handleTestTypeChange(tempId, type) {
-    setTests((prev) =>
-      prev.map((item) => {
-        if (item.tempId !== tempId) return item;
-        const resetOptions = item.options.map((opt, i) => ({ ...opt, isCorrect: i === 0 }));
-        return { ...item, type, options: resetOptions };
-      })
-    );
+  function handleAddQuestion(testTempId) {
+    patchTest(testTempId, (item) => ({
+      ...item,
+      questionsError: '',
+      questions: [...item.questions, createEmptyQuestion()],
+    }));
   }
 
-  function handleAddTestOption(testTempId) {
-    setTests((prev) =>
-      prev.map((item) => {
-        if (item.tempId !== testTempId) return item;
-        return {
-          ...item,
-          options: [...item.options, { id: Date.now(), text: '', isCorrect: false }],
-        };
-      })
-    );
+  function handleDeleteQuestion(testTempId, questionId) {
+    const test = tests.find((t) => t.tempId === testTempId);
+    if (test && test.questions.length <= 1) {
+      alert('В тесте должен быть минимум 1 вопрос!');
+      return;
+    }
+    patchTest(testTempId, (item) => ({
+      ...item,
+      questionsError: '',
+      questions: item.questions.filter((q) => q.id !== questionId),
+    }));
   }
 
-  function handleTestOptionTextChange(testTempId, optId, text) {
-    setTests((prev) =>
-      prev.map((item) => {
-        if (item.tempId !== testTempId) return item;
-        const nextOptions = item.options.map((opt) => (opt.id === optId ? { ...opt, text } : opt));
-        return { ...item, options: nextOptions };
-      })
-    );
+  function handleQuestionTitleChange(testTempId, questionId, title) {
+    patchQuestion(testTempId, questionId, (q) => ({ ...q, title }));
   }
 
-  function handleToggleTestOptionCorrect(testTempId, optId) {
-    setTests((prev) =>
-      prev.map((item) => {
-        if (item.tempId !== testTempId) return item;
-        let nextOptions;
-        if (item.type === 'SINGLE') {
-          nextOptions = item.options.map((opt) => ({
-            ...opt,
-            isCorrect: opt.id === optId,
-          }));
-        } else {
-          nextOptions = item.options.map((opt) =>
-            opt.id === optId ? { ...opt, isCorrect: !opt.isCorrect } : opt
-          );
-        }
-        return { ...item, options: nextOptions };
-      })
-    );
+  function handleQuestionTypeChange(testTempId, questionId, type) {
+    patchQuestion(testTempId, questionId, (q) => ({
+      ...q,
+      type,
+      options: q.options.map((opt, i) => ({ ...opt, isCorrect: i === 0 })),
+    }));
   }
 
-  function handleDeleteTestOption(testTempId, optId) {
-    setTests((prev) =>
-      prev.map((item) => {
-        if (item.tempId !== testTempId) return item;
-        if (item.options.length <= 2) {
-          alert('В вопросе должно быть минимум 2 варианта ответа!');
-          return item;
-        }
-        return {
-          ...item,
-          options: item.options.filter((opt) => opt.id !== optId),
-        };
-      })
-    );
+  function handleAddOption(testTempId, questionId) {
+    patchQuestion(testTempId, questionId, (q) => ({
+      ...q,
+      options: [...q.options, createEmptyOption(false)],
+    }));
   }
+
+  function handleOptionTextChange(testTempId, questionId, optId, text) {
+    patchQuestion(testTempId, questionId, (q) => ({
+      ...q,
+      options: q.options.map((opt) => (opt.id === optId ? { ...opt, text } : opt)),
+    }));
+  }
+
+  function handleToggleOptionCorrect(testTempId, questionId, optId) {
+    patchQuestion(testTempId, questionId, (q) => ({
+      ...q,
+      options:
+        q.type === 'SINGLE'
+          ? q.options.map((opt) => ({ ...opt, isCorrect: opt.id === optId }))
+          : q.options.map((opt) =>
+              opt.id === optId ? { ...opt, isCorrect: !opt.isCorrect } : opt
+            ),
+    }));
+  }
+
+  function handleDeleteOption(testTempId, questionId, optId) {
+    const test = tests.find((t) => t.tempId === testTempId);
+    const question = test?.questions.find((q) => q.id === questionId);
+    if (question && question.options.length <= 2) {
+      alert('В вопросе должно быть минимум 2 варианта ответа!');
+      return;
+    }
+    patchQuestion(testTempId, questionId, (q) => {
+      const rest = q.options.filter((opt) => opt.id !== optId);
+      if (q.type === 'SINGLE' && rest.length > 0 && !rest.some((opt) => opt.isCorrect)) {
+        rest[0] = { ...rest[0], isCorrect: true };
+      }
+      return { ...q, options: rest };
+    });
+  }
+
 
   async function persistTest(test) {
     if (!test.title.trim()) {
-      setTests((prev) =>
-        prev.map((t) =>
-          t.tempId === test.tempId ? { ...t, error: 'Незаполнено обязательное поле: Название' } : t
-        )
-      );
+      patchTest(test.tempId, (t) => ({
+        ...t,
+        error: 'Незаполнено обязательное поле: Название',
+      }));
       return null;
     }
 
-    if (!test.options.some((opt) => opt.isCorrect)) {
-      alert('Отметьте хотя бы один правильный ответ!');
+    const questionsError = validateQuestions(test);
+    if (questionsError) {
+      patchTest(test.tempId, (t) => ({ ...t, questionsError }));
       return null;
     }
 
@@ -573,11 +654,7 @@ export default function CourseEditorPage() {
     const id = res?.testId ?? res?.id;
     if (id == null) throw new Error('Сервер не вернул id теста. Обновите страницу.');
 
-    setTests((prev) =>
-      prev.map((item) =>
-        item.tempId === test.tempId ? { ...item, id, orderIndex, status: 'DRAFT' } : item
-      )
-    );
+    patchTest(test.tempId, (item) => ({ ...item, id, orderIndex, status: 'DRAFT' }));
     return id;
   }
 
@@ -599,11 +676,7 @@ export default function CourseEditorPage() {
       const id = await persistTest(test);
       if (!id) return;
       await publishTest(id);
-      setTests((prev) =>
-        prev.map((item) =>
-          item.tempId === test.tempId ? { ...item, id, status: 'PUBLISHED' } : item
-        )
-      );
+      patchTest(test.tempId, (item) => ({ ...item, id, status: 'PUBLISHED' }));
       alert('Тест успешно опубликован!');
     } catch (err) {
       alert(`Ошибка публикации теста: ${err.message}`);
@@ -631,21 +704,16 @@ export default function CourseEditorPage() {
       return;
     }
 
-    // Сохранённый тест: откатываем несохранённые правки к версии с сервера
     try {
       const detail = await getViewModule(test.moduleId, 'owner');
       const fresh = (detail?.tests || []).find((t) => t.id === test.id);
       if (fresh) {
-        setTests((prev) =>
-          prev.map((item) =>
-            item.tempId === test.tempId
-              ? { ...normalizeTest(fresh, test.moduleId), tempId: test.tempId }
-              : item
-          )
-        );
+        patchTest(test.tempId, () => ({
+          ...normalizeTest(fresh, test.moduleId),
+          tempId: test.tempId,
+        }));
       }
     } catch {
-      // оставляем форму как есть
     }
   }
 
@@ -1020,83 +1088,140 @@ export default function CourseEditorPage() {
                     </div>
 
                     <div className={styles.gridRight}>
-                      <label className={styles.label}>Варианты ответа</label>
-                      <div className={styles.questionsContainer}>
-                        <div className={styles.typesRow}>
-                          <label className={styles.typeLabel}>
-                            <input
-                              type="checkbox"
-                              checked={test.type === 'SINGLE'}
-                              onChange={() => handleTestTypeChange(test.tempId, 'SINGLE')}
-                              className={styles.checkboxInput}
-                            />
-                            <span>Один вариант</span>
-                          </label>
+                      <label className={styles.label}>Вопросы теста</label>
 
-                          <label className={styles.typeLabel}>
-                            <input
-                              type="checkbox"
-                              checked={test.type === 'MULTIPLE'}
-                              onChange={() => handleTestTypeChange(test.tempId, 'MULTIPLE')}
-                              className={styles.checkboxInput}
-                            />
-                            <span>Несколько вариантов</span>
-                          </label>
-                        </div>
-
-                        <button
-                          type="button"
-                          className={styles.addQuestionButton}
-                          onClick={() => handleAddTestOption(test.tempId)}
-                        >
-                          + Добавить вариант ответа
-                        </button>
-
-                        <div className={styles.optionsStack}>
-                          {test.options.map((opt) => (
-                            <div key={opt.id} className={styles.optionRow}>
-                              <button
-                                type="button"
-                                className={`${styles.customChoiceButton} ${
-                                  test.type === 'SINGLE' ? styles.radioCircle : styles.checkSquare
-                                } ${opt.isCorrect ? styles.choiceSelected : ''}`}
-                                onClick={() => handleToggleTestOptionCorrect(test.tempId, opt.id)}
-                              >
-                                {opt.isCorrect && (
-                                  <svg
-                                    width="12"
-                                    height="12"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="#8257e5"
-                                    strokeWidth="3"
-                                  >
-                                    <polyline points="20 6 9 17 4 12" />
-                                  </svg>
-                                )}
-                              </button>
-
+                      <div className={styles.questionsList}>
+                        {test.questions.map((question, qIdx) => (
+                          <div key={question.id} className={styles.questionsContainer}>
+                            <div className={styles.questionHeader}>
+                              <span className={styles.questionNumber}>Вопрос {qIdx + 1}</span>
                               <input
                                 type="text"
-                                placeholder="Текст ответа"
+                                placeholder="Текст вопроса"
                                 className={styles.optionInput}
-                                value={opt.text}
+                                value={question.title}
                                 onChange={(e) =>
-                                  handleTestOptionTextChange(test.tempId, opt.id, e.target.value)
+                                  handleQuestionTitleChange(
+                                    test.tempId,
+                                    question.id,
+                                    e.target.value
+                                  )
                                 }
                               />
-
                               <button
                                 type="button"
                                 className={styles.optionDeleteBtn}
-                                onClick={() => handleDeleteTestOption(test.tempId, opt.id)}
+                                onClick={() => handleDeleteQuestion(test.tempId, question.id)}
+                                aria-label="Удалить вопрос"
                               >
                                 <TrashIcon />
                               </button>
                             </div>
-                          ))}
-                        </div>
+
+                            <div className={styles.typesRow}>
+                              <label className={styles.typeLabel}>
+                                <input
+                                  type="checkbox"
+                                  checked={question.type === 'SINGLE'}
+                                  onChange={() =>
+                                    handleQuestionTypeChange(test.tempId, question.id, 'SINGLE')
+                                  }
+                                  className={styles.checkboxInput}
+                                />
+                                <span>Один вариант</span>
+                              </label>
+
+                              <label className={styles.typeLabel}>
+                                <input
+                                  type="checkbox"
+                                  checked={question.type === 'MULTIPLE'}
+                                  onChange={() =>
+                                    handleQuestionTypeChange(test.tempId, question.id, 'MULTIPLE')
+                                  }
+                                  className={styles.checkboxInput}
+                                />
+                                <span>Несколько вариантов</span>
+                              </label>
+                            </div>
+
+                            <button
+                              type="button"
+                              className={styles.addOptionButton}
+                              onClick={() => handleAddOption(test.tempId, question.id)}
+                            >
+                              + Добавить вариант ответа
+                            </button>
+
+                            <div className={styles.optionsStack}>
+                              {question.options.map((opt) => (
+                                <div key={opt.id} className={styles.optionRow}>
+                                  <button
+                                    type="button"
+                                    className={`${styles.customChoiceButton} ${
+                                      question.type === 'SINGLE'
+                                        ? styles.radioCircle
+                                        : styles.checkSquare
+                                    } ${opt.isCorrect ? styles.choiceSelected : ''}`}
+                                    onClick={() =>
+                                      handleToggleOptionCorrect(test.tempId, question.id, opt.id)
+                                    }
+                                  >
+                                    {opt.isCorrect && (
+                                      <svg
+                                        width="12"
+                                        height="12"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="#8257e5"
+                                        strokeWidth="3"
+                                      >
+                                        <polyline points="20 6 9 17 4 12" />
+                                      </svg>
+                                    )}
+                                  </button>
+
+                                  <input
+                                    type="text"
+                                    placeholder="Текст ответа"
+                                    className={styles.optionInput}
+                                    value={opt.text}
+                                    onChange={(e) =>
+                                      handleOptionTextChange(
+                                        test.tempId,
+                                        question.id,
+                                        opt.id,
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+
+                                  <button
+                                    type="button"
+                                    className={styles.optionDeleteBtn}
+                                    onClick={() =>
+                                      handleDeleteOption(test.tempId, question.id, opt.id)
+                                    }
+                                  >
+                                    <TrashIcon />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
                       </div>
+
+                      <button
+                        type="button"
+                        className={styles.addQuestionButton}
+                        onClick={() => handleAddQuestion(test.tempId)}
+                      >
+                        + Добавить вопрос
+                      </button>
+
+                      {test.questionsError && (
+                        <span className={styles.errorText}>{test.questionsError}</span>
+                      )}
                     </div>
                   </div>
                 </div>
