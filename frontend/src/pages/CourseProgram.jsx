@@ -95,9 +95,12 @@ export default function CourseProgram() {
   }, [courseId, mode]);
 
   const handleWatch = (item) => {
-    const path = item.kind === 'test' ? `/test/${item.id}` : `/lesson/${item.id}`;
-    navigate(mode ? `${path}?mode=${mode}` : path);
-  };
+  const path = item.kind === 'test' ? `/test/${item.id}` : `/lesson/${item.id}`;
+  const params = new URLSearchParams();
+  if (mode) params.set('mode', mode);
+  params.set('course', courseId);
+  navigate(`${path}?${params.toString()}`);
+};
 
   const handleToggleModule = (moduleId) => {
     setOpenModuleId((current) => (current === moduleId ? null : moduleId));

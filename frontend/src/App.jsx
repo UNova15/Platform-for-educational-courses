@@ -6,6 +6,7 @@ import Profile from './pages/Profile';
 import CourseStatistics from './pages/CourseStatistics';
 import CourseProgram from './pages/CourseProgram';
 import LessonPlayer from './pages/LessonPlayer';
+import TestViewPage from './pages/TestViewPage';
 import HomePage from './pages/HomePage/HomePage';
 import LoginModal from './components/modals/LoginModal/LoginModal';
 import RegistrationModal from './components/modals/RegistrationModal/RegistrationModal';
@@ -61,7 +62,8 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/stats" element={<CourseStatistics />} />
             <Route path="/course/view/:courseId" element={<CourseProgram />} />
-            <Route path="/lesson" element={<LessonPlayer />} />
+            <Route path="/lesson/:lessonId" element={<LessonPlayer />} />
+            <Route path="/test/:testId" element={<TestViewPage />} />
             <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
           </Routes>
         </main>
