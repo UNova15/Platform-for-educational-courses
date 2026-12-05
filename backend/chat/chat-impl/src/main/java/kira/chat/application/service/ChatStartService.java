@@ -2,7 +2,7 @@ package kira.chat.application.service;
 
 import common.application.exception.ResourceAccessDeniedException;
 import common.domain.entity.Id;
-import kira.chat.application.port.in.StartChatUseCase;
+import kira.chat.application.port.in.usecase.StartChatUseCase;
 import kira.chat.application.port.out.external.CourseProviderPort;
 import kira.chat.application.port.out.external.EnrollmentProviderPort;
 import kira.chat.application.port.out.persistence.chat.ChatLoadPort;

@@ -1,4 +1,4 @@
-package kira.chat.application.port.in;
+package kira.chat.application.port.in.usecase;
 
 import common.domain.entity.Id;
 import kira.chat.domain.chat.Chat;

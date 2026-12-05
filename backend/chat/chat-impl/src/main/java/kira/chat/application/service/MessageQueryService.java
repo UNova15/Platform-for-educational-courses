@@ -1,0 +1,63 @@
+package kira.chat.application.service;
+
+import common.adapter.CursorFactory;
+import common.adapter.CursorResponse;
+import common.application.exception.ResourceAccessDeniedException;
+import common.domain.entity.Id;
+import kira.chat.application.port.in.query.MessagePaginatedRequest;
+import kira.chat.application.port.in.query.MessageQueries;
+import kira.chat.application.port.in.query.MessagesPaginatedResponse;
+import kira.chat.application.port.out.persistence.chat.ChatLoadPort;
+import kira.chat.application.port.out.persistence.message.MessageExistsPort;
+import kira.chat.application.port.out.query.MessageQueryPort;
+import kira.chat.domain.ChatAggregateType;
+import kira.chat.domain.chat.Chat;
+import kira.chat.domain.marker.User;
+import kira.chat.domain.message.Message;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class MessageQueryService implements MessageQueries {
+    private final ChatLoadPort chatLoadPort;
+    private final MessageExistsPort messageExistsPort;
+    private final MessageQueryPort messageQueryPort;
+
+    @Override
+    public CursorResponse<MessagesPaginatedResponse, Long> findUsersMessages(MessagePaginatedRequest request) {
+        var chat = chatLoadPort
+                .findById(request.chatId())
+                .orElseThrow(() ->
+                        new ResourceAccessDeniedException(ChatAggregateType.CHAT, request.userId(), request.chatId()));
+        chat.verifyCounterpart(request.userId());
+
+        List<MessagesPaginatedResponse> responses = switch (request.sorting()) {
+            case AFTER -> {
+                checkAccess(request.chatId(), request.messageId(), request.userId());
+                yield messageQueryPort.findMessagesAfterByChatId(
+                        request.chatId(), request.messageId(), request.limit());
+            }
+
+            case BEFORE -> {
+                checkAccess(request.chatId(), request.messageId(), request.userId());
+                yield messageQueryPort.findMessagesBeforeByChatId(
+                        request.chatId(), request.messageId(), request.limit());
+            }
+
+            case LATEST -> messageQueryPort.findMessagesByChatId(request.chatId(), request.limit());
+        };
+
+        return CursorFactory.createFrom(responses, MessagesPaginatedResponse::messageId, request.limit());
+    }
+
+    private void checkAccess(Id<Chat> chatId, Id<Message> messageId, Id<User> userId) {
+        boolean isMessageRelationshipToChat = messageExistsPort.isExistsMessageByIdAndChatId(chatId, messageId);
+
+        if (!isMessageRelationshipToChat) {
+            throw new ResourceAccessDeniedException(ChatAggregateType.MESSAGE, userId, messageId);
+        }
+    }
+}

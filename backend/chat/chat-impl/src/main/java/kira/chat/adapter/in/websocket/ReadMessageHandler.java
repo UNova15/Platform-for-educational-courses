@@ -3,7 +3,7 @@ package kira.chat.adapter.in.websocket;
 import common.domain.entity.Id;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.PositiveOrZero;
-import kira.chat.application.port.in.ReadMessagesUseCase;
+import kira.chat.application.port.in.usecase.ReadMessagesUseCase;
 import kira.chat.domain.chat.Chat;
 import kira.chat.domain.marker.User;
 import kira.chat.domain.message.Message;

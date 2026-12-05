@@ -34,4 +34,10 @@ public class Chat {
         if (userId.equals(participants.secondUser())) return participants.firstUser();
         throw new DomainValidationException("The user is not a participant in the chat", ChatAggregateType.CHAT);
     }
+
+    public void verifyCounterpart(Id<User> userId) {
+        if (!userId.equals(participants.firstUser()) && !userId.equals(participants.secondUser())) {
+            throw new DomainValidationException("The user is not a participant in the chat", ChatAggregateType.CHAT);
+        }
+    }
 }
