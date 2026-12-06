@@ -16,6 +16,13 @@ const TAG_LABELS = {
 
 const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
 
+const formatDate = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('ru-RU');
+};
+
 const Stars = ({ value }) => (
   <span className={styles.stars} aria-label={`Оценка ${value}`}>
     {[1, 2, 3, 4, 5].map((n) => (
@@ -86,6 +93,7 @@ const CourseModal = ({ course, onClose }) => {
   const reviews = Array.isArray(full.reviews) ? full.reviews : [];
   const hasRating = typeof full.rating === 'number';
   const teacher = full.teacher;
+  const createdAt = formatDate(full.createdAt);
 
   const handleEnroll = async () => {
     if (!getToken()) {
@@ -127,6 +135,8 @@ const CourseModal = ({ course, onClose }) => {
         {full.tag && <span className={styles.tag}>{TAG_LABELS[full.tag] || full.tag}</span>}
 
         <h2 className={styles.title}>{full.title}</h2>
+
+        {createdAt && <p className={styles.date}>Дата создания: {createdAt}</p>}
 
         {hasRating && (
           <div className={styles.rating}>
