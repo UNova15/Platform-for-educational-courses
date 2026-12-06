@@ -1,5 +1,6 @@
 package kira.application;
 
+import kira.chat.ChatModuleConfig;
 import kira.course.CourseModuleConfig;
 import kira.infrastructure.InfrastructureModuleConfig;
 import kira.notification.NotificationModuleConfig;
@@ -16,7 +17,8 @@ import org.springframework.context.annotation.Import;
     ProgressModuleConfig.class,
     CourseModuleConfig.class,
     InfrastructureModuleConfig.class,
-    NotificationModuleConfig.class
+    NotificationModuleConfig.class,
+    ChatModuleConfig.class,
 })
 public class PlatformForEducationalCoursesApplication {
 

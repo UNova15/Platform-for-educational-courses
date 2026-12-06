@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
 import javax.crypto.SecretKey;
+import kira.infrastructure.api.AccessTokenDecoder;
 import kira.infrastructure.api.AccessTokenGenerator;
 import kira.infrastructure.api.TokenPayload;
 import kira.infrastructure.exceptions.TokenDecodeException;
@@ -24,7 +25,7 @@ class JwtTokenProcessor implements AccessTokenDecoder, AccessTokenGenerator {
     }
 
     @Override
-    public TokenPayload parseAccessToken(String token) throws TokenDecodeException {
+    public TokenPayload parseAccessToken(String token) {
         try {
             Claims parsedToken = Jwts.parser()
                     .verifyWith(key)

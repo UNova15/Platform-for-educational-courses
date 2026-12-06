@@ -92,6 +92,17 @@ services:
       - "-locations=filesystem:/flyway/sql/progress"
       - "migrate"
 
+  migrate-chat:
+    <<: *migration-base
+    container_name: kira-migrate-chat
+    command:
+      - "-url=jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}"
+      - "-user=${DB_USER}"
+      - "-password=${DB_PASSWORD}"
+      - "-schemas=chat"
+      - "-locations=filesystem:/flyway/sql/chat"
+      - "migrate"
+
   frontend:
     build:
       context: ./frontend
