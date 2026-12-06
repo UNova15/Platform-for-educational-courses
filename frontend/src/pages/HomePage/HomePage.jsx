@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { COURSE_CATEGORIES } from '../../utils/categories';
 import { getCatalogCourses } from '../../api/catalogApi';
+import CourseModal from '../../components/CourseModal/CourseModal';
+import useOwnedCourseIds from '../../hooks/useOwnedCourseIds';
 import styles from './HomePage.module.scss';
 
 const VISIBLE_CATEGORIES_COUNT = 5;
@@ -10,11 +12,13 @@ const COURSES_LOAD_STEP = 10;
 
 function HomePage({ onOpenLogin }) {
   const navigate = useNavigate();
+  const ownedIds = useOwnedCourseIds();
   const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCategoryTag, setSelectedCategoryTag] = useState(null);
   const [startIndex, setStartIndex] = useState(0);
   const [visibleCoursesCount, setVisibleCoursesCount] = useState(INITIAL_COURSES_LIMIT);
+  const [selectedCourse, setSelectedCourse] = useState(null);
 
   useEffect(function fetchCoursesOnMount() {
     async function loadCourses() {
@@ -32,6 +36,10 @@ function HomePage({ onOpenLogin }) {
     }
 
     loadCourses();
+  }, []);
+
+  const handleCloseModal = useCallback(function closeModal() {
+    setSelectedCourse(null);
   }, []);
 
   function handleJoinClick() {
@@ -83,8 +91,14 @@ function HomePage({ onOpenLogin }) {
     });
   }
 
-  function handleCourseClick(courseId) {
-    navigate(`/course/view/${courseId}`);
+  function handleCourseClick(course) {
+    const isOwner = ownedIds.includes(String(course.id));
+
+    if (isOwner) {
+      navigate(`/course/view/${course.id}?mode=owner`);
+    } else {
+      setSelectedCourse(course);
+    }
   }
 
   function getVisibleCategories() {
@@ -164,7 +178,7 @@ function HomePage({ onOpenLogin }) {
                   <article
                     key={course.id}
                     className={styles.courseCard}
-                    onClick={() => handleCourseClick(course.id)}
+                    onClick={() => handleCourseClick(course)}
                     style={{ cursor: 'pointer' }}
                   >
                     <h3 className={styles.courseTitle}>{course.title}</h3>
@@ -283,6 +297,8 @@ function HomePage({ onOpenLogin }) {
       </section>
 
       <section className={styles.coursesSection}>{renderCoursesContent()}</section>
+
+      {selectedCourse && <CourseModal course={selectedCourse} onClose={handleCloseModal} />}
     </div>
   );
 }

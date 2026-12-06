@@ -13,6 +13,8 @@ import RegistrationModal from './components/modals/RegistrationModal/Registratio
 import PasswordResetModal from './components/modals/PasswordResetModal/PasswordResetModal';
 import CourseCreatePage from './pages/CourseCreatePage/CourseCreatePage';
 import CourseEditorPage from './pages/CourseEditorPage/CourseEditorPage';
+import LearningPage from './pages/LearningPage/LearningPage';
+import ModeSwitch from './pages/LearningPage/ModeSwitch';
 
 function App() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -65,6 +67,8 @@ function App() {
             <Route path="/lesson/:lessonId" element={<LessonPlayer />} />
             <Route path="/test/:testId" element={<TestViewPage />} />
             <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
+            <Route path="/lesson/:lessonId" element={<ModeSwitch owner={<LessonPlayer />} learner={<LearningPage kind="lesson" />} />}/>
+            <Route path="/test/:testId" element={<ModeSwitch owner={<TestViewPage />} learner={<LearningPage kind="test" />} />}/>
           </Routes>
         </main>
 

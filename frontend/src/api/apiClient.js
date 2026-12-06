@@ -40,10 +40,14 @@ export async function request(endpoint, options = {}) {
     return null;
   }
 
-  const contentType = response.headers.get('content-type');
-  if (contentType && contentType.includes('application/json')) {
-    return await response.json();
+  const text = await response.text();
+  if (!text) {
+    return null;
   }
 
-  return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

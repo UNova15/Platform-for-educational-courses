@@ -62,9 +62,9 @@ function LoginModal({ isOpen, onClose, onSwitchToRegistration, onSwitchToPasswor
       }
 
       saveSession({
-        token: data.accessToken || data.token,
-        login: data.login || data.user?.login,
-        email,
+      token: data.accessToken,
+      login: data.username,
+      email,
       });
       onClose();
       navigate('/profile');
