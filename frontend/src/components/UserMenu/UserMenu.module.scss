@@ -1,28 +1,34 @@
 .wrapper {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 12px;
 }
 
 .bell {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
   background: none;
   border: none;
+  border-radius: 50%;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition:
+    opacity 0.2s,
+    background-color 0.2s;
 
   &:hover {
-    opacity: 0.75;
+    opacity: 0.85;
+    background-color: rgba(255, 255, 255, 0.1);
   }
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   text-decoration: none;
   color: var(--color-text-white);
   transition: opacity 0.2s;
@@ -33,22 +39,23 @@
 }
 
 .avatar {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: #a77cf6;
   color: var(--color-text-white);
   font-family: var(--font-main);
-  font-size: 22px;
+  font-size: 15px;
   font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .name {
   font-family: var(--font-main);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
   max-width: 160px;
   overflow: hidden;

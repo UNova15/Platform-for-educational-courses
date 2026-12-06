@@ -55,6 +55,7 @@ const Accordion = ({ title, children }) => {
 const CourseModal = ({ course, onClose }) => {
   const navigate = useNavigate();
   const [state, setState] = useState({ id: null, data: null });
+  const [enrolledState, setEnrolledState] = useState({ id: null, value: false });
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
 
@@ -67,6 +68,27 @@ const CourseModal = ({ course, onClose }) => {
       })
       .catch(() => {
         if (!isCancelled) setState({ id: course.id, data: null });
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [course.id]);
+
+  useEffect(() => {
+    if (!getToken()) return undefined;
+
+    let isCancelled = false;
+
+    request('/learning/courses')
+      .then((list) => {
+        if (isCancelled) return;
+        const isEnrolled =
+          Array.isArray(list) && list.some((item) => String(item.id) === String(course.id));
+        setEnrolledState({ id: course.id, value: isEnrolled });
+      })
+      .catch(() => {
+        if (!isCancelled) setEnrolledState({ id: course.id, value: false });
       });
 
     return () => {
@@ -95,6 +117,10 @@ const CourseModal = ({ course, onClose }) => {
   const teacher = full.teacher;
   const createdAt = formatDate(full.createdAt);
 
+  const isChecking = Boolean(getToken()) && enrolledState.id !== course.id;
+  const wasEnrolled = enrolledState.id === course.id && enrolledState.value;
+  const isEnrolled = wasEnrolled || status === 'done';
+
   const handleEnroll = async () => {
     if (!getToken()) {
       setError('Войдите в аккаунт, чтобы записаться на курс.');
@@ -119,6 +145,7 @@ const CourseModal = ({ course, onClose }) => {
 
   let enrollLabel = 'Записаться на курс';
   if (status === 'saving') enrollLabel = 'Запись...';
+  else if (isChecking) enrollLabel = 'Проверка...';
 
   return createPortal(
     <div className={styles.overlay} onClick={onClose}>
@@ -196,11 +223,14 @@ const CourseModal = ({ course, onClose }) => {
 
         {error && <p className={styles.error}>{error}</p>}
         {status === 'done' && <p className={styles.success}>Вы записаны на курс!</p>}
+        {wasEnrolled && status !== 'done' && (
+          <p className={styles.success}>Вы уже записаны на этот курс.</p>
+        )}
 
         <div className={styles.footer}>
           {full.price != null && <span className={styles.price}>{full.price} р.</span>}
 
-          {status === 'done' ? (
+          {isEnrolled ? (
             <button type="button" className={styles.enrollBtn} onClick={goToCourse}>
               Перейти к курсу
             </button>
@@ -209,7 +239,7 @@ const CourseModal = ({ course, onClose }) => {
               type="button"
               className={styles.enrollBtn}
               onClick={handleEnroll}
-              disabled={status === 'saving'}
+              disabled={status === 'saving' || isChecking}
             >
               {enrollLabel}
             </button>

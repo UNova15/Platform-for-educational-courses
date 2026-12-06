@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import Container from '../components/layout/Container/Container';
 import {
   getViewCourse,
   getViewModule,
@@ -10,6 +9,20 @@ import {
 import styles from '../styles/LessonPlayer.module.scss';
 
 const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+
+const buildItems = (detail, isVisible) => {
+  const lessons = [...(detail?.lessons || [])]
+    .sort(byOrder)
+    .filter(isVisible)
+    .map((lesson, i) => ({ ...lesson, kind: 'lesson', number: i + 1 }));
+
+  const tests = [...(detail?.tests || [])]
+    .sort(byOrder)
+    .filter(isVisible)
+    .map((test, i) => ({ ...test, kind: 'test', number: i + 1 }));
+
+  return [...lessons, ...tests];
+};
 
 const LessonPlayer = () => {
   const { lessonId } = useParams();
@@ -64,10 +77,7 @@ const LessonPlayer = () => {
           modules: modules.map((m, i) => ({
             id: m.id,
             title: m.title,
-            lessons:
-              details[i].status === 'fulfilled'
-                ? [...(details[i].value?.lessons || [])].sort(byOrder).filter(isVisible)
-                : [],
+            items: details[i].status === 'fulfilled' ? buildItems(details[i].value, isVisible) : [],
           })),
         });
       })
@@ -81,23 +91,25 @@ const LessonPlayer = () => {
   const isLoading = lessonState.id !== lessonId;
   const { lesson, error } = lessonState;
 
-  const isDone = (item) => Boolean(item?.completed) || doneIds.includes(String(item?.id));
+  const isDone = (item) => {
+    if (item?.completed || item?.passed) return true;
+    return item?.kind !== 'test' && doneIds.includes(String(item?.id));
+  };
 
-  const flatLessons = course
-    ? course.modules.flatMap((m, mIndex) =>
-        m.lessons.map((l) => ({ ...l, moduleId: m.id, moduleIndex: mIndex }))
-      )
+  const flatItems = course
+    ? course.modules.flatMap((m, mIndex) => m.items.map((item) => ({ ...item, moduleIndex: mIndex })))
     : [];
-  const currentIndex = flatLessons.findIndex((l) => String(l.id) === String(lessonId));
-  const prevLesson = currentIndex > 0 ? flatLessons[currentIndex - 1] : null;
-  const nextLesson =
-    currentIndex >= 0 && currentIndex < flatLessons.length - 1
-      ? flatLessons[currentIndex + 1]
-      : null;
-  const currentEntry = currentIndex >= 0 ? flatLessons[currentIndex] : null;
+  const currentIndex = flatItems.findIndex(
+    (item) => item.kind === 'lesson' && String(item.id) === String(lessonId)
+  );
+  const prevItem = currentIndex > 0 ? flatItems[currentIndex - 1] : null;
+  const nextItem =
+    currentIndex >= 0 && currentIndex < flatItems.length - 1 ? flatItems[currentIndex + 1] : null;
+  const currentEntry = currentIndex >= 0 ? flatItems[currentIndex] : null;
 
-  const doneCount = flatLessons.filter(isDone).length;
-  const percent = flatLessons.length ? Math.round((doneCount / flatLessons.length) * 100) : 0;
+  const lessonItems = flatItems.filter((item) => item.kind === 'lesson');
+  const doneCount = lessonItems.filter(isDone).length;
+  const percent = lessonItems.length ? Math.round((doneCount / lessonItems.length) * 100) : 0;
 
   const buildQuery = () => {
     const params = new URLSearchParams();
@@ -107,7 +119,10 @@ const LessonPlayer = () => {
     return query ? `?${query}` : '';
   };
 
-  const openLesson = (id) => navigate(`/lesson/${id}${buildQuery()}`);
+  const openItem = (item) => {
+    const path = item.kind === 'test' ? `/test/${item.id}` : `/lesson/${item.id}`;
+    navigate(`${path}${buildQuery()}`);
+  };
 
   const goBack = () => {
     if (courseId) {
@@ -130,9 +145,9 @@ const LessonPlayer = () => {
     }
   };
 
-  const currentDone = isDone(lesson) || doneIds.includes(String(lessonId));
+  const currentDone = Boolean(lesson?.completed) || doneIds.includes(String(lessonId));
 
-  let completeLabel = 'Отметить пройденным';
+  let completeLabel = 'Завершить урок';
   if (currentDone) completeLabel = 'Урок пройден ✓';
   else if (isSaving) completeLabel = 'Сохранение...';
 
@@ -140,122 +155,132 @@ const LessonPlayer = () => {
     ? `Модуль ${currentEntry.moduleIndex + 1}. ${course.modules[currentEntry.moduleIndex].title}`
     : '';
 
-  return (
-    <Container>
-      <div className={styles.layout}>
-        {course && (
-          <aside className={styles.sidebar}>
-            <h3 className={styles.sidebarTitle}>Курс: {course.title}</h3>
-            {!isOwner && (
-              <>
-                <p className={styles.sidebarText}>
-                  Ваш прогресс: {percent}% ({doneCount} из {flatLessons.length})
-                </p>
-                <div className={styles.progressBg}>
-                  <div className={styles.progressFill} style={{ width: `${percent}%` }} />
-                </div>
-              </>
-            )}
+  const pageTitle =
+    lesson && currentEntry ? `Урок ${currentEntry.number}. ${lesson.title}` : lesson?.title;
 
+  const prevLabel = prevItem?.kind === 'test' ? 'Предыдущий тест' : 'Предыдущий урок';
+  const nextLabel = nextItem?.kind === 'test' ? 'Перейти к тесту' : 'Следующий урок';
+
+  return (
+    <div className={styles.layout}>
+      {course && (
+        <aside className={styles.sidebar}>
+          <h3 className={styles.sidebarTitle}>Курс: {course.title}</h3>
+          {!isOwner && (
+            <>
+              <p className={styles.sidebarText}>Ваш прогресс: {percent}%</p>
+              <div className={styles.progressBg}>
+                <div className={styles.progressFill} style={{ width: `${percent}%` }} />
+              </div>
+            </>
+          )}
+
+          <div className={styles.sidebarBody}>
             {course.modules.map((m, mIndex) => (
               <div key={m.id} className={styles.sidebarModule}>
                 <p className={styles.moduleTitle}>
                   Модуль {mIndex + 1}. {m.title}
                 </p>
-                {m.lessons.map((l, lIndex) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className={
-                      String(l.id) === String(lessonId)
-                        ? `${styles.sidebarLesson} ${styles.sidebarLessonActive}`
-                        : styles.sidebarLesson
-                    }
-                    onClick={() => openLesson(l.id)}
-                  >
-                    <span className={isDone(l) ? `${styles.dot} ${styles.dotDone}` : styles.dot} />
-                    Урок {lIndex + 1}. {l.title}
-                  </button>
-                ))}
+                {m.items.map((item) => {
+                  const done = isDone(item);
+                  const isActive =
+                    item.kind === 'lesson' && String(item.id) === String(lessonId);
+                  const label = item.kind === 'test' ? 'Тест' : 'Урок';
+                  return (
+                    <button
+                      key={`${item.kind}-${item.id}`}
+                      type="button"
+                      className={
+                        isActive
+                          ? `${styles.sidebarLesson} ${styles.sidebarLessonActive}`
+                          : styles.sidebarLesson
+                      }
+                      onClick={() => openItem(item)}
+                    >
+                      <span className={styles.lessonText}>
+                        <span className={styles.lessonName}>
+                          {label} {item.number}. {item.title}
+                        </span>
+                        {done && !isOwner && <span className={styles.lessonDone}>Пройден</span>}
+                      </span>
+                      {done && !isOwner && (
+                        <svg
+                          className={styles.check}
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="5 12 10 17 19 7" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             ))}
-          </aside>
-        )}
-
-        <main className={styles.main}>
-          <div className={styles.top}>
-            <span className={styles.breadcrumb}>{currentModuleTitle}</span>
-            <button type="button" className={styles.backButton} onClick={goBack}>
-              Назад
-            </button>
           </div>
+        </aside>
+      )}
 
-          {isLoading && <p className={styles.message}>Загрузка...</p>}
-          {!isLoading && error && <p className={styles.error}>{error}</p>}
+      <main className={styles.main}>
+        <div className={styles.top}>
+          <span className={styles.breadcrumb}>{currentModuleTitle}</span>
+          <button type="button" className={styles.backButton} onClick={goBack}>
+            Назад
+          </button>
+        </div>
 
-          {!isLoading && lesson && (
-            <>
-              <h1 className={styles.title}>{lesson.title}</h1>
+        {isLoading && <p className={styles.message}>Загрузка...</p>}
+        {!isLoading && error && <p className={styles.error}>{error}</p>}
 
-              <div className={styles.theory}>
-                {lesson.content || 'В уроке пока нет содержимого.'}
-              </div>
+        {!isLoading && lesson && (
+          <>
+            <h1 className={styles.title}>{pageTitle}</h1>
 
-              {saveError && <p className={styles.error}>{saveError}</p>}
+            <div className={styles.theory}>{lesson.content || 'В уроке пока нет содержимого.'}</div>
 
-              <div className={styles.nav}>
-                <button
-                  type="button"
-                  className={styles.outlineButton}
-                  disabled={!prevLesson}
-                  onClick={() => prevLesson && openLesson(prevLesson.id)}
-                >
-                  Предыдущий урок
-                </button>
+            {saveError && <p className={styles.error}>{saveError}</p>}
 
-                <div className={styles.actions}>
-                  {!isOwner && (
-                    <button
-                      type="button"
-                      className={styles.outlineButton}
-                      disabled={isSaving || currentDone}
-                      onClick={handleComplete}
-                    >
-                      {completeLabel}
-                    </button>
-                  )}
+            <div className={styles.nav}>
+              <button
+                type="button"
+                className={styles.navButton}
+                disabled={!prevItem}
+                onClick={() => prevItem && openItem(prevItem)}
+              >
+                {prevLabel}
+              </button>
+
+              <div className={styles.actions}>
+                {!isOwner && (
                   <button
                     type="button"
-                    className={styles.primaryButton}
-                    disabled={!nextLesson}
-                    onClick={() => nextLesson && openLesson(nextLesson.id)}
+                    className={styles.completeButton}
+                    disabled={isSaving || currentDone}
+                    onClick={handleComplete}
                   >
-                    Следующий урок
+                    {completeLabel}
                   </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  className={styles.navButton}
+                  disabled={!nextItem}
+                  onClick={() => nextItem && openItem(nextItem)}
+                >
+                  {nextLabel}
+                </button>
               </div>
-
-              {course && !isOwner && (
-                <div className={styles.banner}>
-                  <div>
-                    <h4 className={styles.bannerTitle}>Ещё один шаг в обучении</h4>
-                    <p className={styles.bannerText}>
-                      К материалам этого урока можно вернуться в любой момент.
-                    </p>
-                  </div>
-                  <div className={styles.bannerProgress}>
-                    <span>Прогресс курса: {percent}%</span>
-                    <div className={styles.progressBg}>
-                      <div className={styles.progressFill} style={{ width: `${percent}%` }} />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </main>
-      </div>
-    </Container>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
   );
 };
 

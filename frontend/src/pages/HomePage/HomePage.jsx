@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { COURSE_CATEGORIES } from '../../utils/categories';
 import { getCatalogCourses } from '../../api/catalogApi';
 import CourseModal from '../../components/CourseModal/CourseModal';
@@ -18,6 +18,7 @@ const COURSES_LOAD_STEP = 10;
 
 function HomePage({ onOpenLogin }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const ownedIds = useOwnedCourseIds();
   const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,6 +44,18 @@ function HomePage({ onOpenLogin }) {
 
     loadCourses();
   }, []);
+
+  useEffect(
+    function scrollToHash() {
+      if (!location.hash) return;
+
+      const target = document.getElementById(location.hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    },
+    [location.key, location.hash]
+  );
 
   const handleCloseModal = useCallback(function closeModal() {
     setSelectedCourse(null);
@@ -173,7 +186,7 @@ function HomePage({ onOpenLogin }) {
         <h2 className={styles.coursesTitle}>{getSelectedCategoryTitle()}</h2>
 
         {filteredCourses.length === 0 ? (
-          <p className={styles.emptyMessage}>В этой категории пока нет опубликованных курсов</p>
+          <p className={styles.emptyMessage}>Курсов в данной категории нет.</p>
         ) : (
           <>
             <div className={styles.coursesGrid}>
@@ -214,12 +227,43 @@ function HomePage({ onOpenLogin }) {
   return (
     <div className={styles.homePage}>
       <section className={styles.hero}>
-        <img src={bookIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorBook}`} />
-        <img src={capIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorCap}`} />
-        <img src={laptopIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorLaptop}`} />
-        <img src={certificateIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorCertificate}`} />
-        <img src={headsetIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorHeadset}`} />
-        <img src={booksIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorBooks}`} />        
+        <img
+          src={bookIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorBook}`}
+        />
+        <img
+          src={capIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorCap}`}
+        />
+        <img
+          src={laptopIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorLaptop}`}
+        />
+        <img
+          src={certificateIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorCertificate}`}
+        />
+        <img
+          src={headsetIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorHeadset}`}
+        />
+        <img
+          src={booksIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorBooks}`}
+        />
+
         <div className={styles.heroContent}>
           <h1 className={styles.heroTitle}>Платформа для онлайн обучения все в одном.</h1>
           <p className={styles.heroSubtitle}>

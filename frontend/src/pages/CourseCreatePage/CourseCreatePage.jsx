@@ -107,10 +107,11 @@ export default function CourseCreatePage() {
               disabled={loading}
             >
               <option value="PROGRAMMING_AND_IT">Программирование и IT</option>
-              <option value="DESIGN">Дизайн</option>
-              <option value="MARKETING">Маркетинг</option>
-              <option value="MANAGEMENT">Менеджмент</option>
-              <option value="DATA_SCIENCE">Data Science</option>
+              <option value="MATHEMATICS_AND_EXACT_SCIENCES">Математика и точные науки</option>
+              <option value="BUSINESS_AND_CAREER">Бизнес и карьера</option>
+              <option value="DESIGN_AND_CREATIVITY">Дизайн и творчество</option>
+              <option value="LANGUAGES_AND_HUMANITIES">Языки и гуманитарные науки</option>
+              <option value="PERSONAL_GROWTH_AND_HOBBIES">Личностный рост и хобби</option>
             </select>
           </div>
 

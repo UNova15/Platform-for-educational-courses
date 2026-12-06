@@ -9,7 +9,7 @@
 
 .pageHeader {
   margin-left: 80px;
-  width: 1749px;
+  margin-right: 80px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -19,14 +19,14 @@
 
 .pageTitle {
   margin: 0;
-  font-size: 50px;
+  font-size: 34px;
   font-weight: 800;
   color: #111827;
 }
 
 .backButton {
   padding: 8px 30px;
-  font-size: 16px;
+  font-size: 15px;
   color: #7b61ff;
   background: transparent;
   border: 1.5px solid #7b61ff;
@@ -41,11 +41,11 @@
 
 .whiteCard {
   margin-left: 80px;
-  width: 1749px;
-  min-height: 855px;
+  margin-right: 80px;
+  min-height: 700px;
   border-radius: 25px;
   background-color: #ffffff;
-  padding: 36px 40px 48px 32px;
+  padding: 32px 36px 40px 32px;
   box-sizing: border-box;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
   display: flex;
@@ -64,7 +64,7 @@
 .tabButton {
   background: none;
   border: none;
-  font-size: 20px;
+  font-size: 17px;
   color: #4b5563;
   cursor: pointer;
   padding: 6px 0;
@@ -106,7 +106,7 @@
 .addPillButton {
   width: 350px;
   height: 48px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: #7b61ff;
   background: transparent;
@@ -129,7 +129,8 @@
 }
 
 .plashka {
-  width: 815px;
+  width: 100%;
+  max-width: 815px;
   height: 78px;
   border-radius: 20px;
   background-color: #ffffff;
@@ -144,7 +145,7 @@
 
 .plashkaTitle {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: #1f2937;
 }
@@ -173,7 +174,8 @@
 .moduleFormSection {
   display: flex;
   flex-direction: column;
-  width: 815px;
+  width: 100%;
+  max-width: 815px;
   margin-top: 10px;
 }
 
@@ -186,7 +188,7 @@
 
 .subCardTitle {
   margin: 0;
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   color: #111827;
 }
@@ -205,7 +207,7 @@
 
 .sectionTitle {
   margin: 0 0 24px 0;
-  font-size: 36px;
+  font-size: 26px;
   font-weight: 600;
   color: #111827;
 }
@@ -214,12 +216,13 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 815px;
+  width: 100%;
+  max-width: 815px;
   margin-bottom: 20px;
 }
 
 .label {
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 500;
   color: #0f172a;
   display: flex;
@@ -234,10 +237,11 @@
 .input,
 .select,
 .textarea {
-  width: 815px;
+  width: 100%;
+  max-width: 815px;
   box-sizing: border-box;
   padding: 16px 20px;
-  font-size: 18px;
+  font-size: 16px;
   color: #1f2937;
   background-color: #ffffff;
   border: 1.5px solid #d1d5db;
@@ -279,7 +283,7 @@
 
 .errorText {
   margin: 2px 0 0 4px;
-  font-size: 16px;
+  font-size: 14px;
   color: #ef4444;
 }
 
@@ -292,7 +296,7 @@
 
 .primaryButton {
   padding: 13px 28px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: #ffffff;
   background-color: #8257e5;
@@ -313,7 +317,7 @@
 
 .outlineButton {
   padding: 12px 26px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: #7b61ff;
   background: transparent;
@@ -330,7 +334,7 @@
 .cancelButton {
   background: none;
   border: none;
-  font-size: 16px;
+  font-size: 15px;
   color: #1f2937;
   cursor: pointer;
   padding: 10px 16px;
@@ -368,7 +372,7 @@
 
 .gridColumns {
   display: grid;
-  grid-template-columns: 815px 1fr;
+  grid-template-columns: minmax(0, 815px) minmax(0, 1fr);
   gap: 48px;
 }
 
@@ -388,7 +392,7 @@
   min-height: 280px;
   box-sizing: border-box;
   padding: 18px 20px;
-  font-size: 18px;
+  font-size: 16px;
   color: #1f2937;
   background-color: #ffffff;
   border: 1.5px solid #d1d5db;
@@ -425,10 +429,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   color: #374151;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .checkboxInput {
@@ -445,7 +450,7 @@
   border-radius: 30px;
   background: transparent;
   color: #7b61ff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 18px;
@@ -498,7 +503,7 @@
   flex: 1;
   box-sizing: border-box;
   padding: 12px 18px;
-  font-size: 16px;
+  font-size: 15px;
   color: #1f2937;
   border: 1.5px solid #d1d5db;
   border-radius: 14px;
@@ -527,6 +532,7 @@
     background-color: #fee2e2;
   }
 }
+
 .plashkaMain {
   display: flex;
   align-items: center;
@@ -538,7 +544,7 @@
   flex-shrink: 0;
   padding: 2px 10px;
   border-radius: 20px;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 20px;
 }
 
@@ -568,7 +574,7 @@
 
 .questionNumber {
   flex-shrink: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: #111827;
 }
@@ -581,7 +587,7 @@
   border-radius: 30px;
   background: transparent;
   color: #7b61ff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 18px;
@@ -590,4 +596,39 @@
   &:hover {
     background-color: #f0edff;
   }
+}
+
+@media (max-width: 1400px) {
+  .gridColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .pageHeader,
+  .whiteCard {
+    margin-left: 24px;
+    margin-right: 24px;
+  }
+}
+.selectWrapper {
+  width: 100%;
+  max-width: 560px;
+}
+
+.selectWrapper .select {
+  height: 38px;
+  padding: 0 44px 0 14px;
+  font-size: 14px;
+  color: #0f172a;
+  background-color: #fafbff;
+  border: 1px solid #b9a6f8;
+  border-radius: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230F172A' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='5 9 12 16 19 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+}
+
+.selectWrapper .select:focus {
+  border-color: #8257e5;
 }
