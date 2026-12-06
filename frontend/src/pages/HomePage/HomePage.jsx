@@ -5,6 +5,12 @@ import { getCatalogCourses } from '../../api/catalogApi';
 import CourseModal from '../../components/CourseModal/CourseModal';
 import useOwnedCourseIds from '../../hooks/useOwnedCourseIds';
 import styles from './HomePage.module.scss';
+import bookIcon from '../../assets/hero/book.svg';
+import capIcon from '../../assets/hero/cap.svg';
+import laptopIcon from '../../assets/hero/laptop.svg';
+import certificateIcon from '../../assets/hero/certificate.svg';
+import headsetIcon from '../../assets/hero/headset.svg';
+import booksIcon from '../../assets/hero/books.svg';
 
 const VISIBLE_CATEGORIES_COUNT = 5;
 const INITIAL_COURSES_LIMIT = 10;
@@ -208,6 +214,12 @@ function HomePage({ onOpenLogin }) {
   return (
     <div className={styles.homePage}>
       <section className={styles.hero}>
+        <img src={bookIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorBook}`} />
+        <img src={capIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorCap}`} />
+        <img src={laptopIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorLaptop}`} />
+        <img src={certificateIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorCertificate}`} />
+        <img src={headsetIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorHeadset}`} />
+        <img src={booksIcon} alt="" aria-hidden="true" className={`${styles.decor} ${styles.decorBooks}`} />        
         <div className={styles.heroContent}>
           <h1 className={styles.heroTitle}>Платформа для онлайн обучения все в одном.</h1>
           <p className={styles.heroSubtitle}>
