@@ -56,17 +56,17 @@ public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer 
                     return message;
                 }
 
-                if (StompCommand.CONNECT.equals(accessor.getCommand())) {
+                var command = accessor.getCommand();
+
+                if (StompCommand.CONNECT.equals(command)) {
                     var token = accessor.getFirstNativeHeader("Auth");
                     TokenPayload payload = decoder.parseAccessToken(token);
                     accessor.setUser(() -> String.valueOf(payload.userId()));
                 }
 
-                if (StompCommand.SEND.equals(accessor.getCommand())
-                        || StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
-                    if (accessor.getUser() == null) {
-                        throw new MessageDeliveryException("Unauthenticated STOMP session");
-                    }
+                if ((StompCommand.SEND.equals(command) || StompCommand.SUBSCRIBE.equals(command))
+                        && accessor.getUser() == null) {
+                    throw new MessageDeliveryException("Unauthenticated STOMP session");
                 }
                 return message;
             }

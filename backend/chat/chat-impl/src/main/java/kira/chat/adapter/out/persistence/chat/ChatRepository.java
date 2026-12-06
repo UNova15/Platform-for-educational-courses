@@ -1,10 +1,9 @@
 package kira.chat.adapter.out.persistence.chat;
 
+import java.util.Optional;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
-
-import java.util.Optional;
 
 public interface ChatRepository extends CrudRepository<ChatEntity, Long> {
 

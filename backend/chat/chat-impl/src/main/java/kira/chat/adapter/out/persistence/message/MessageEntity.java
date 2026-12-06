@@ -1,12 +1,11 @@
 package kira.chat.adapter.out.persistence.message;
 
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
-
-import java.time.Instant;
 
 @Table(name = "messages", schema = "chat")
 @Getter

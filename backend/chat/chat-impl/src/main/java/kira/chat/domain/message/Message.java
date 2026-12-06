@@ -2,6 +2,7 @@ package kira.chat.domain.message;
 
 import common.domain.entity.Id;
 import common.domain.exception.DomainValidationException;
+import java.time.Instant;
 import kira.chat.domain.ChatAggregateType;
 import kira.chat.domain.chat.Chat;
 import kira.chat.domain.marker.User;
@@ -9,8 +10,6 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.Accessors;
-
-import java.time.Instant;
 
 @Getter
 @Accessors(fluent = true)

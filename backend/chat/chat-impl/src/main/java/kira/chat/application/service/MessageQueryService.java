@@ -4,6 +4,8 @@ import common.adapter.CursorFactory;
 import common.adapter.CursorResponse;
 import common.application.exception.ResourceAccessDeniedException;
 import common.domain.entity.Id;
+import java.util.Comparator;
+import java.util.List;
 import kira.chat.application.port.in.query.MessagePaginatedRequest;
 import kira.chat.application.port.in.query.MessageQueries;
 import kira.chat.application.port.in.query.MessagesPaginatedResponse;
@@ -16,8 +18,6 @@ import kira.chat.domain.marker.User;
 import kira.chat.domain.message.Message;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -34,23 +34,27 @@ public class MessageQueryService implements MessageQueries {
                         new ResourceAccessDeniedException(ChatAggregateType.CHAT, request.userId(), request.chatId()));
         chat.verifyCounterpart(request.userId());
 
-        List<MessagesPaginatedResponse> responses = switch (request.sorting()) {
-            case AFTER -> {
-                checkAccess(request.chatId(), request.messageId(), request.userId());
-                yield messageQueryPort.findMessagesAfterByChatId(
-                        request.chatId(), request.messageId(), request.limit());
-            }
+        List<MessagesPaginatedResponse> responses =
+                switch (request.pagePosition()) {
+                    case AFTER -> {
+                        checkAccess(request.chatId(), request.messageId(), request.userId());
+                        yield messageQueryPort.findMessagesAfterByChatId(
+                                request.chatId(), request.messageId(), request.limit());
+                    }
 
-            case BEFORE -> {
-                checkAccess(request.chatId(), request.messageId(), request.userId());
-                yield messageQueryPort.findMessagesBeforeByChatId(
-                        request.chatId(), request.messageId(), request.limit());
-            }
+                    case BEFORE -> {
+                        checkAccess(request.chatId(), request.messageId(), request.userId());
+                        yield messageQueryPort.findMessagesBeforeByChatId(
+                                request.chatId(), request.messageId(), request.limit());
+                    }
 
-            case LATEST -> messageQueryPort.findMessagesByChatId(request.chatId(), request.limit());
-        };
+                    case LATEST -> messageQueryPort.findMessagesByChatId(request.chatId(), request.limit());
+                };
 
-        return CursorFactory.createFrom(responses, MessagesPaginatedResponse::messageId, request.limit());
+        var response = CursorFactory.createFrom(responses, MessagesPaginatedResponse::messageId, request.limit());
+        response.content().sort(Comparator.comparing(MessagesPaginatedResponse::messageId));
+        return response;
+        // TODO fix switch case and response sort
     }
 
     private void checkAccess(Id<Chat> chatId, Id<Message> messageId, Id<User> userId) {

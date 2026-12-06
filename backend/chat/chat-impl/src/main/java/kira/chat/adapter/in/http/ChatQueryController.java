@@ -1,6 +1,8 @@
 package kira.chat.adapter.in.http;
 
 import common.domain.entity.Id;
+import java.security.Principal;
+import java.util.List;
 import kira.chat.application.port.in.query.ChatQueries;
 import kira.chat.application.port.in.query.ChatsResponse;
 import kira.chat.domain.marker.Course;
@@ -9,9 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.security.Principal;
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor

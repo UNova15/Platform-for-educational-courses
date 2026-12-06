@@ -5,6 +5,7 @@ import java.time.Instant;
 public record ChatsResponse(
         long chatId,
         long counterpartId,
-        long lastUnreadMessageId,
-        long lastMessageId,
+        Long lastMessageId,
+        long firstUnreadMessageId,
+        String lastMessageText,
         Instant timeOfSendingLastMessage) {}

@@ -1,6 +1,7 @@
 package kira.chat.adapter.out.persistence.chat;
 
 import common.domain.entity.Id;
+import java.util.Optional;
 import kira.chat.application.port.out.persistence.chat.ChatLoadPort;
 import kira.chat.application.port.out.persistence.chat.ChatSavePort;
 import kira.chat.domain.chat.Chat;
@@ -8,8 +9,6 @@ import kira.chat.domain.chat.Participants;
 import kira.chat.domain.marker.Course;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor

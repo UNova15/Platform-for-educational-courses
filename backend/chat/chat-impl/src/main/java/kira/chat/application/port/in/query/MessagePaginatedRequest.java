@@ -6,9 +6,9 @@ import kira.chat.domain.marker.User;
 import kira.chat.domain.message.Message;
 
 public record MessagePaginatedRequest(
-        Id<Chat> chatId, Id<User> userId, Sorting sorting, Id<Message> messageId, int limit) {
+        Id<Chat> chatId, Id<User> userId, PagePosition pagePosition, Id<Message> messageId, int limit) {
 
-    public enum Sorting {
+    public enum PagePosition {
         BEFORE,
         AFTER,
         LATEST

@@ -1,26 +1,26 @@
 package kira.chat.adapter.in.http;
 
 import common.adapter.CursorResponse;
+import common.application.exception.RuleConflictException;
 import common.domain.entity.Id;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import kira.chat.application.port.in.query.MessagePaginatedRequest;
+import java.security.Principal;
 import kira.chat.application.port.in.query.MessageQueries;
 import kira.chat.application.port.in.query.MessagesPaginatedResponse;
+import kira.chat.domain.ChatAggregateType;
 import kira.chat.domain.chat.Chat;
 import kira.chat.domain.marker.User;
-import kira.chat.domain.message.Message;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.security.Principal;
-
 @RestController
 @RequiredArgsConstructor
 public class MessageQueryController {
+    private final MessageRequestFactory factory;
     private final MessageQueries queries;
 
     @GetMapping("/chats/{chatId}/messages")
@@ -32,27 +32,13 @@ public class MessageQueryController {
             Principal principal) {
 
         if (beforeMessageId != null && afterMessageId != null) {
-            // TODO сделать другое исключение
-            throw new IllegalArgumentException("Incorrect request params");
+            throw new RuleConflictException("Incorrect request params", ChatAggregateType.MESSAGE);
         }
 
         Id<User> userId = Id.of(Long.parseLong(principal.getName()));
         Id<Chat> mappedChatId = Id.of(chatId);
 
-        MessagePaginatedRequest request;
-        if (beforeMessageId != null) {
-            Id<Message> id = Id.of(beforeMessageId);
-            request = new MessagePaginatedRequest(
-                    mappedChatId, userId, MessagePaginatedRequest.Sorting.BEFORE, id, limit);
-        } else if (afterMessageId != null) {
-            Id<Message> id = Id.of(afterMessageId);
-            request =
-                    new MessagePaginatedRequest(mappedChatId, userId, MessagePaginatedRequest.Sorting.AFTER, id, limit);
-        } else {
-            request = new MessagePaginatedRequest(
-                    mappedChatId, userId, MessagePaginatedRequest.Sorting.LATEST, null, limit);
-        }
-
+        var request = factory.create(beforeMessageId, afterMessageId, userId, mappedChatId, limit);
         return queries.findUsersMessages(request);
     }
 }

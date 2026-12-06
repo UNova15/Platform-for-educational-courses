@@ -3,6 +3,7 @@ package kira.chat.adapter.in.websocket;
 import common.domain.entity.Id;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.security.Principal;
 import kira.chat.application.port.in.usecase.SendMessageUseCase;
 import kira.chat.domain.chat.Chat;
 import kira.chat.domain.marker.User;
@@ -13,8 +14,6 @@ import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
-
-import java.security.Principal;
 
 @Controller
 @RequiredArgsConstructor

@@ -4,17 +4,16 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Date;
+import javax.crypto.SecretKey;
 import kira.infrastructure.api.AccessTokenDecoder;
 import kira.infrastructure.api.AccessTokenGenerator;
 import kira.infrastructure.api.TokenPayload;
 import kira.infrastructure.exceptions.TokenDecodeException;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.Date;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 class JwtTokenProcessor implements AccessTokenDecoder, AccessTokenGenerator {

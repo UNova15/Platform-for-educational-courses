@@ -31,7 +31,7 @@ public class ReadMessageService implements ReadMessagesUseCase {
 
         Id<User> counterpartId = chat.counterpartOf(readerId);
 
-        boolean isExists = messageExistsPort.isExistsMessageByIdAndChatId(upToMessageId);
+        boolean isExists = messageExistsPort.isExistsMessageByIdAndChatId(chatId, upToMessageId);
         if (!isExists) {
             // защита от переборов id
             throw new ResourceAccessDeniedException(ChatAggregateType.MESSAGE, readerId, upToMessageId);
