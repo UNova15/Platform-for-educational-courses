@@ -1,16 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  getLearningLesson,
-  getLearningTest,
-  markLessonCompleted,
-} from '../../api/learningApi';
-import {
-  calcPercent,
-  hasItem,
-  loadOutline,
-  stepPath,
-} from './outline';
+import { getLearningLesson, getLearningTest, markLessonCompleted } from '../../api/learningApi';
+import { calcPercent, hasItem, loadOutline, stepPath } from './outline';
 import TestRunner from './TestRunner';
 import styles from './LearningPage.module.scss';
 
@@ -44,11 +35,11 @@ export default function LearningPage({ kind }) {
   const itemId = Number(kind === 'lesson' ? params.lessonId : params.testId);
   const pageKey = `${kind}-${itemId}`;
 
-  const [data, setData] = useState(null); 
+  const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null); 
+  const [result, setResult] = useState(null);
   const [retakeId, setRetakeId] = useState(null);
 
   const flat = useMemo(
@@ -60,16 +51,14 @@ export default function LearningPage({ kind }) {
               module,
               moduleIndex,
               stepIndex,
-            })),
+            }))
           )
         : [],
-    [data],
+    [data]
   );
 
   const position = flat.findIndex(({ step }) =>
-    kind === 'lesson'
-      ? step.lesson?.id === itemId
-      : step.tests.some((t) => t.id === itemId),
+    kind === 'lesson' ? step.lesson?.id === itemId : step.tests.some((t) => t.id === itemId)
   );
   const current = position >= 0 ? flat[position] : null;
 
@@ -93,7 +82,7 @@ export default function LearningPage({ kind }) {
         setLoadError(
           err?.status === 403
             ? 'У вас нет доступа к курсу. Запишитесь на него на главной странице.'
-            : err?.backendMessage || 'Не удалось загрузить материал.',
+            : err?.backendMessage || 'Не удалось загрузить материал.'
         );
       });
 
@@ -107,11 +96,7 @@ export default function LearningPage({ kind }) {
       <div className={styles.page}>
         <div className={styles.stateBox}>
           <p>{loadError}</p>
-          <button
-            type="button"
-            className={styles.outlineBtn}
-            onClick={() => navigate('/profile')}
-          >
+          <button type="button" className={styles.outlineBtn} onClick={() => navigate('/profile')}>
             В профиль
           </button>
         </div>
@@ -142,9 +127,7 @@ export default function LearningPage({ kind }) {
     : step.tests[0].title;
 
   const activeResult = result && result.key === pageKey ? result : null;
-  const resultTest = activeResult
-    ? step.tests.find((t) => t.id === activeResult.testId)
-    : null;
+  const resultTest = activeResult ? step.tests.find((t) => t.id === activeResult.testId) : null;
 
   const goNext = async () => {
     setBusy(true);
@@ -193,11 +176,7 @@ export default function LearningPage({ kind }) {
         {outline.modules.map((m, mi) => {
           if (mi !== moduleIndex) {
             return (
-              <Link
-                key={m.id}
-                to={stepPath(m.steps[0])}
-                className={styles.moduleCollapsed}
-              >
+              <Link key={m.id} to={stepPath(m.steps[0])} className={styles.moduleCollapsed}>
                 Модуль {mi + 1}. {m.title}
               </Link>
             );
@@ -217,10 +196,7 @@ export default function LearningPage({ kind }) {
                       {s.lesson && (
                         <Link
                           to={stepPath(s)}
-                          className={cn(
-                            styles.lessonLink,
-                            isCurrent && styles.lessonLinkActive,
-                          )}
+                          className={cn(styles.lessonLink, isCurrent && styles.lessonLinkActive)}
                         >
                           <span>
                             Урок {lessonNumberOf(m, si)}. {s.lesson.title}
@@ -234,10 +210,7 @@ export default function LearningPage({ kind }) {
                           <Link
                             key={t.id}
                             to={stepPath(s.lesson ? s : { tests: [t] })}
-                            className={cn(
-                              styles.testItem,
-                              isCurrent && styles.testItemActive,
-                            )}
+                            className={cn(styles.testItem, isCurrent && styles.testItemActive)}
                           >
                             <span className={styles.testItemText}>
                               <span className={styles.testItemTitle}>
@@ -246,7 +219,7 @@ export default function LearningPage({ kind }) {
                               <span
                                 className={cn(
                                   styles.testItemStatus,
-                                  done && styles.testItemStatusDone,
+                                  done && styles.testItemStatusDone
                                 )}
                               >
                                 {done ? 'Пройден' : 'Не пройден'}
@@ -278,9 +251,7 @@ export default function LearningPage({ kind }) {
     <>
       <section className={styles.card}>
         <div className={styles.resultHead}>
-          <span className={styles.resultHeadTitle}>
-            {resultTest?.title || 'Проверочный тест'}
-          </span>
+          <span className={styles.resultHeadTitle}>{resultTest?.title || 'Проверочный тест'}</span>
           <span className={styles.badge}>Пройден</span>
         </div>
 
@@ -292,30 +263,17 @@ export default function LearningPage({ kind }) {
           </div>
           <h2 className={styles.resultTitle}>Тест успешно пройден!</h2>
           <p className={styles.resultText}>
-            {step.lesson
-              ? `Вы закрепили материал урока «${step.lesson.title}». `
-              : ''}
+            {step.lesson ? `Вы закрепили материал урока «${step.lesson.title}». ` : ''}
             Продолжайте обучение — переходите к следующему шагу.
           </p>
-          <p className={styles.resultScore}>
-            Ваш результат: {activeResult.score}
-          </p>
+          <p className={styles.resultScore}>Ваш результат: {activeResult.score}</p>
           <div className={styles.resultButtons}>
             {step.lesson && (
-              <button
-                type="button"
-                className={styles.ghostBtn}
-                onClick={() => setResult(null)}
-              >
+              <button type="button" className={styles.ghostBtn} onClick={() => setResult(null)}>
                 Вернуться к уроку
               </button>
             )}
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              disabled={busy}
-              onClick={goNext}
-            >
+            <button type="button" className={styles.primaryBtn} disabled={busy} onClick={goNext}>
               {next ? 'Следующий урок →' : 'Завершить курс'}
             </button>
           </div>
@@ -376,12 +334,7 @@ export default function LearningPage({ kind }) {
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          className={styles.outlineBtn}
-          disabled={busy}
-          onClick={goNext}
-        >
+        <button type="button" className={styles.outlineBtn} disabled={busy} onClick={goNext}>
           {next ? 'Следующий урок' : 'Завершить курс'}
         </button>
       </div>
@@ -395,9 +348,7 @@ export default function LearningPage({ kind }) {
             {showDone ? (
               <div className={styles.doneRow}>
                 <div>
-                  <h3 className={styles.testTitle}>
-                    {test.title || 'Проверочный тест'}
-                  </h3>
+                  <h3 className={styles.testTitle}>{test.title || 'Проверочный тест'}</h3>
                   <p className={styles.testHint}>
                     Тест пройден. Результат: {progress.tests[test.id]}
                   </p>
@@ -433,11 +384,7 @@ export default function LearningPage({ kind }) {
             <span className={styles.breadcrumb}>
               Модуль {moduleIndex + 1}. {module.title}
             </span>
-            <button
-              type="button"
-              className={styles.backBtn}
-              onClick={() => navigate(coursePath)}
-            >
+            <button type="button" className={styles.backBtn} onClick={() => navigate(coursePath)}>
               Назад
             </button>
           </div>

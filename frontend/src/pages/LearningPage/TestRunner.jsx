@@ -22,9 +22,7 @@ export default function TestRunner({ test, onFinished }) {
   const toggle = (optionId) => {
     setSelected((prev) => {
       if (!question.multiple) return [optionId];
-      return prev.includes(optionId)
-        ? prev.filter((id) => id !== optionId)
-        : [...prev, optionId];
+      return prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId];
     });
   };
 
@@ -62,9 +60,7 @@ export default function TestRunner({ test, onFinished }) {
       const result = await submitTestAttempt(test.id, payload);
       onFinished(result?.score ?? 0);
     } catch (err) {
-      setError(
-        err.backendMessage || 'Не удалось отправить ответ. Попробуйте ещё раз.',
-      );
+      setError(err.backendMessage || 'Не удалось отправить ответ. Попробуйте ещё раз.');
     } finally {
       setBusy(false);
     }
@@ -74,8 +70,7 @@ export default function TestRunner({ test, onFinished }) {
     <div>
       <h3 className={styles.testTitle}>{test.title || 'Проверочный тест'}</h3>
       <p className={styles.testHint}>
-        {test.description ||
-          'Ответьте на вопросы, чтобы закрепить материал урока'}
+        {test.description || 'Ответьте на вопросы, чтобы закрепить материал урока'}
       </p>
 
       <p className={styles.questionCounter}>
@@ -97,9 +92,7 @@ export default function TestRunner({ test, onFinished }) {
         ))}
       </div>
 
-      {question.multiple && (
-        <p className={styles.testHint}>Можно выбрать несколько вариантов</p>
-      )}
+      {question.multiple && <p className={styles.testHint}>Можно выбрать несколько вариантов</p>}
       {error && <p className={styles.errorText}>{error}</p>}
 
       <div className={styles.testActions}>

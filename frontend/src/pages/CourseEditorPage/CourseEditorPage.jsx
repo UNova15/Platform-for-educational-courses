@@ -51,6 +51,7 @@ function normalizeLesson(lesson, moduleId) {
     status: lesson.status || null,
   };
 }
+
 function normalizeQuestion(question, testId, index) {
   const options = [...(question.options || [])].sort(byOrder).map((opt, i) => ({
     id: opt.id != null ? `opt-${opt.id}` : `${testId}-${index}-${i}`,
@@ -68,8 +69,7 @@ function normalizeQuestion(question, testId, index) {
     id: question.id != null ? `q-${question.id}` : `${testId}-q-${index}`,
     title: question.question ?? question.title ?? question.text ?? '',
     type,
-    options:
-      options.length >= 2 ? options : [createEmptyOption(true), createEmptyOption(false)],
+    options: options.length >= 2 ? options : [createEmptyOption(true), createEmptyOption(false)],
   };
 }
 
@@ -109,6 +109,7 @@ function buildTestPayload(test, orderIndex) {
     })),
   };
 }
+
 function validateQuestions(test) {
   for (let i = 0; i < test.questions.length; i += 1) {
     const question = test.questions[i];
@@ -153,7 +154,14 @@ function EditIcon() {
 
 function TrashIcon({ size = 20 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#ef4444"
+      strokeWidth="2"
+    >
       <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
     </svg>
   );
@@ -185,7 +193,7 @@ export default function CourseEditorPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [pageError, setPageError] = useState('');
 
-    useEffect(() => {
+  useEffect(() => {
     if (!courseId) return;
 
     let isCancelled = false;
@@ -240,8 +248,8 @@ export default function CourseEditorPage() {
         setModules(loadedModules);
         setLessons(loadedLessons);
         setTests(loadedTests);
-        setSelectedModuleId((current) =>
-          current || (loadedModules[0] ? String(loadedModules[0].id) : '')
+        setSelectedModuleId(
+          (current) => current || (loadedModules[0] ? String(loadedModules[0].id) : '')
         );
         if (hasFailed) {
           setPageError('Не удалось загрузить часть уроков или тестов.');
@@ -267,7 +275,6 @@ export default function CourseEditorPage() {
   function handleTabChange(tab) {
     setActiveTab(tab);
   }
-
 
   function resetModuleForm() {
     setIsModuleFormVisible(false);
@@ -374,7 +381,6 @@ export default function CourseEditorPage() {
   function handleSelectModule(e) {
     setSelectedModuleId(e.target.value);
   }
-
 
   function resetLessonForm() {
     setIsLessonFormVisible(false);
@@ -509,9 +515,7 @@ export default function CourseEditorPage() {
   }
 
   function patchTest(testTempId, updater) {
-    setTests((prev) =>
-      prev.map((item) => (item.tempId === testTempId ? updater(item) : item))
-    );
+    setTests((prev) => prev.map((item) => (item.tempId === testTempId ? updater(item) : item)));
   }
 
   function patchQuestion(testTempId, questionId, updater) {
@@ -622,7 +626,6 @@ export default function CourseEditorPage() {
     });
   }
 
-
   async function persistTest(test) {
     if (!test.title.trim()) {
       patchTest(test.tempId, (t) => ({
@@ -714,6 +717,7 @@ export default function CourseEditorPage() {
         }));
       }
     } catch {
+      // ошибку игнорируем: данные останутся из списка
     }
   }
 
@@ -792,7 +796,11 @@ export default function CourseEditorPage() {
                   <h3 className={styles.subCardTitle}>
                     {editingModuleId ? 'Редактирование модуля' : 'Новый модуль'}
                   </h3>
-                  <button type="button" className={styles.deleteTopButton} onClick={resetModuleForm}>
+                  <button
+                    type="button"
+                    className={styles.deleteTopButton}
+                    onClick={resetModuleForm}
+                  >
                     <TrashIcon size={22} />
                   </button>
                 </div>
@@ -908,7 +916,11 @@ export default function CourseEditorPage() {
                   <h3 className={styles.subCardTitle}>
                     {editingLessonId ? 'Редактирование урока' : 'Новый урок'}
                   </h3>
-                  <button type="button" className={styles.deleteTopButton} onClick={resetLessonForm}>
+                  <button
+                    type="button"
+                    className={styles.deleteTopButton}
+                    onClick={resetLessonForm}
+                  >
                     <TrashIcon size={22} />
                   </button>
                 </div>

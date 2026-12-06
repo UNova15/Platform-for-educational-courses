@@ -12,7 +12,7 @@ export function parseJwt(token) {
       atob(base64)
         .split('')
         .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
-        .join(''),
+        .join('')
     );
     return JSON.parse(json);
   } catch {
@@ -36,8 +36,7 @@ function removeAuthData() {
 
 (function initSession() {
   const isNewSession = !sessionStorage.getItem(SESSION_FLAG);
-  const stored =
-    localStorage.getItem('accessToken') || localStorage.getItem('token');
+  const stored = localStorage.getItem('accessToken') || localStorage.getItem('token');
 
   if (isNewSession || (stored && isTokenExpired(stored))) {
     removeAuthData();
@@ -46,8 +45,7 @@ function removeAuthData() {
 })();
 
 export function getToken() {
-  const token =
-    localStorage.getItem('accessToken') || localStorage.getItem('token');
+  const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
   if (!token || isTokenExpired(token)) return null;
   return token;
 }
@@ -72,9 +70,7 @@ export function getUserFromToken(token) {
   const sub = String(payload.sub ?? '');
 
   const email =
-    payload.email ||
-    localStorage.getItem('userEmail') ||
-    (sub.includes('@') ? sub : '');
+    payload.email || localStorage.getItem('userEmail') || (sub.includes('@') ? sub : '');
 
   const login =
     localStorage.getItem('userLogin') ||

@@ -175,9 +175,7 @@ const CourseModal = ({ course, onClose }) => {
           </div>
         )}
 
-        <Accordion title="Описание">
-          {full.description || 'Описание пока не добавлено.'}
-        </Accordion>
+        <Accordion title="Описание">{full.description || 'Описание пока не добавлено.'}</Accordion>
 
         <Accordion title="Содержание курса">
           {modules.length === 0 ? (

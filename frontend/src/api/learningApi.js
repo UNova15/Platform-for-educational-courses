@@ -5,8 +5,7 @@ export const getLearningModule = (id) => request(`/learning/modules/${id}`);
 export const getLearningLesson = (id) => request(`/learning/lessons/${id}`);
 export const getLearningTest = (id) => request(`/learning/tests/${id}`);
 
-export const getModuleProgress = (moduleId) =>
-  request(`/me/modules/${moduleId}/progress`);
+export const getModuleProgress = (moduleId) => request(`/me/modules/${moduleId}/progress`);
 
 export const markLessonCompleted = (lessonId) =>
   request(`/lessons/${lessonId}/progress`, { method: 'POST' });

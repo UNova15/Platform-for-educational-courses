@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  getViewCourse,
-  getViewModule,
-  getViewLesson,
-  completeLesson,
-} from '../api/courseViewApi';
+import { getViewCourse, getViewModule, getViewLesson, completeLesson } from '../api/courseViewApi';
 import styles from '../styles/LessonPlayer.module.scss';
 
 const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
@@ -97,7 +92,9 @@ const LessonPlayer = () => {
   };
 
   const flatItems = course
-    ? course.modules.flatMap((m, mIndex) => m.items.map((item) => ({ ...item, moduleIndex: mIndex })))
+    ? course.modules.flatMap((m, mIndex) =>
+        m.items.map((item) => ({ ...item, moduleIndex: mIndex }))
+      )
     : [];
   const currentIndex = flatItems.findIndex(
     (item) => item.kind === 'lesson' && String(item.id) === String(lessonId)
@@ -183,8 +180,7 @@ const LessonPlayer = () => {
                 </p>
                 {m.items.map((item) => {
                   const done = isDone(item);
-                  const isActive =
-                    item.kind === 'lesson' && String(item.id) === String(lessonId);
+                  const isActive = item.kind === 'lesson' && String(item.id) === String(lessonId);
                   const label = item.kind === 'test' ? 'Тест' : 'Урок';
                   return (
                     <button

@@ -67,8 +67,18 @@ function App() {
             <Route path="/lesson/:lessonId" element={<LessonPlayer />} />
             <Route path="/test/:testId" element={<TestViewPage />} />
             <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
-            <Route path="/lesson/:lessonId" element={<ModeSwitch owner={<LessonPlayer />} learner={<LearningPage kind="lesson" />} />}/>
-            <Route path="/test/:testId" element={<ModeSwitch owner={<TestViewPage />} learner={<LearningPage kind="test" />} />}/>
+            <Route
+              path="/lesson/:lessonId"
+              element={
+                <ModeSwitch owner={<LessonPlayer />} learner={<LearningPage kind="lesson" />} />
+              }
+            />
+            <Route
+              path="/test/:testId"
+              element={
+                <ModeSwitch owner={<TestViewPage />} learner={<LearningPage kind="test" />} />
+              }
+            />
           </Routes>
         </main>
 

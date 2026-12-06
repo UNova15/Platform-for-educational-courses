@@ -55,9 +55,7 @@ function mergeProgress(progress, data) {
 
 export async function loadProgress(modules) {
   const progress = { lessons: {}, tests: {} };
-  const results = await Promise.allSettled(
-    modules.map((m) => getModuleProgress(m.id)),
-  );
+  const results = await Promise.allSettled(modules.map((m) => getModuleProgress(m.id)));
   results.forEach((r) => {
     if (r.status === 'fulfilled') mergeProgress(progress, r.value);
   });
@@ -78,16 +76,14 @@ export async function loadOutline(courseId) {
           Promise.all(
             (moduleData.lessons || [])
               .filter(isPublished)
-              .map((l) => getLearningLesson(l.id).catch(() => null)),
+              .map((l) => getLearningLesson(l.id).catch(() => null))
           ),
           Promise.all(
-            (moduleData.tests || [])
-              .filter(isPublished)
-              .map((t) =>
-                getLearningTest(t.id)
-                  .then(normalizeTest)
-                  .catch(() => null),
-              ),
+            (moduleData.tests || []).filter(isPublished).map((t) =>
+              getLearningTest(t.id)
+                .then(normalizeTest)
+                .catch(() => null)
+            )
           ),
         ]);
 
@@ -96,7 +92,7 @@ export async function loadOutline(courseId) {
           title: moduleData.title ?? m.title,
           steps: buildSteps(lessons.filter(Boolean), tests.filter(Boolean)),
         };
-      }),
+      })
     ),
   ]);
 
@@ -113,10 +109,8 @@ export async function loadOutline(courseId) {
 export function hasItem(modules, kind, id) {
   return modules.some((m) =>
     m.steps.some((s) =>
-      kind === 'lesson'
-        ? s.lesson?.id === id
-        : s.tests.some((t) => t.id === id),
-    ),
+      kind === 'lesson' ? s.lesson?.id === id : s.tests.some((t) => t.id === id)
+    )
   );
 }
 
@@ -133,7 +127,7 @@ export function calcPercent(modules, progress) {
         total += 1;
         if (t.id in progress.tests) done += 1;
       });
-    }),
+    })
   );
   return total ? Math.round((done / total) * 100) : 0;
 }
