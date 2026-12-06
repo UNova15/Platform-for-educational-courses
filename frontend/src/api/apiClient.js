@@ -18,25 +18,36 @@ export async function request(endpoint, options = {}) {
 
   if (!response.ok) {
     let errorMessage = `Статус ${response.status}`;
+    let backendMessage = '';
+
     try {
       const errorData = await response.json();
       if (errorData) {
-        errorMessage = errorData.detail || errorData.message || JSON.stringify(errorData);
+        backendMessage = errorData.detail || errorData.message || '';
+        errorMessage = backendMessage || JSON.stringify(errorData);
       }
     } catch {
       errorMessage = response.statusText || errorMessage;
     }
-    throw new Error(errorMessage);
+
+    const error = new Error(errorMessage);
+    error.status = response.status;
+    error.backendMessage = backendMessage;
+    throw error;
   }
 
   if (response.status === 204) {
     return null;
   }
 
-  const contentType = response.headers.get('content-type');
-  if (contentType && contentType.includes('application/json')) {
-    return await response.json();
+  const text = await response.text();
+  if (!text) {
+    return null;
   }
 
-  return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

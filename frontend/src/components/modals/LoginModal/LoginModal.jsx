@@ -5,8 +5,10 @@ import { loginUser } from '../../../api/authApi';
 import { MailIcon, LockIcon, EyeOpenIcon, EyeClosedIcon } from '../shared/icons';
 import logoImage from '../../../assets/icons/logo-modals.svg';
 import authStyles from '../shared/auth.module.scss';
+import { saveSession } from '../../../utils/auth';
 
 const EMAIL_REGEXP = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WRONG_CREDENTIALS = 'Неверная почта или пароль';
 
 function LoginModal({ isOpen, onClose, onSwitchToRegistration, onSwitchToPasswordReset }) {
   const [email, setEmail] = useState('');
@@ -52,18 +54,26 @@ function LoginModal({ isOpen, onClose, onSwitchToRegistration, onSwitchToPasswor
 
     try {
       const data = await loginUser({ email: trimmedEmail, password });
-      const token = data.accessToken || data.token;
+      const token = data ? data.accessToken || data.token : null;
 
       if (!token) {
-        setErrorMessage('Неверная почта или пароль');
+        setErrorMessage(WRONG_CREDENTIALS);
         return;
       }
 
-      localStorage.setItem('accessToken', token);
+      saveSession({
+        token: data.accessToken,
+        login: data.username,
+        email: trimmedEmail,
+      });
       onClose();
       navigate('/profile');
-    } catch {
-      setErrorMessage('Неверная почта или пароль');
+    } catch (error) {
+      if (error.status === 401) {
+        setErrorMessage(WRONG_CREDENTIALS);
+      } else {
+        setErrorMessage(error.backendMessage || WRONG_CREDENTIALS);
+      }
     } finally {
       setIsSubmitting(false);
     }

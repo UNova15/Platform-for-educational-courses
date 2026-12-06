@@ -1,8 +1,16 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { COURSE_CATEGORIES } from '../../utils/categories';
 import { getCatalogCourses } from '../../api/catalogApi';
+import CourseModal from '../../components/CourseModal/CourseModal';
+import useOwnedCourseIds from '../../hooks/useOwnedCourseIds';
 import styles from './HomePage.module.scss';
+import bookIcon from '../../assets/hero/book.svg';
+import capIcon from '../../assets/hero/cap.svg';
+import laptopIcon from '../../assets/hero/laptop.svg';
+import certificateIcon from '../../assets/hero/certificate.svg';
+import headsetIcon from '../../assets/hero/headset.svg';
+import booksIcon from '../../assets/hero/books.svg';
 
 const VISIBLE_CATEGORIES_COUNT = 5;
 const INITIAL_COURSES_LIMIT = 10;
@@ -10,11 +18,14 @@ const COURSES_LOAD_STEP = 10;
 
 function HomePage({ onOpenLogin }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const ownedIds = useOwnedCourseIds();
   const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCategoryTag, setSelectedCategoryTag] = useState(null);
   const [startIndex, setStartIndex] = useState(0);
   const [visibleCoursesCount, setVisibleCoursesCount] = useState(INITIAL_COURSES_LIMIT);
+  const [selectedCourse, setSelectedCourse] = useState(null);
 
   useEffect(function fetchCoursesOnMount() {
     async function loadCourses() {
@@ -32,6 +43,22 @@ function HomePage({ onOpenLogin }) {
     }
 
     loadCourses();
+  }, []);
+
+  useEffect(
+    function scrollToHash() {
+      if (!location.hash) return;
+
+      const target = document.getElementById(location.hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    },
+    [location.key, location.hash]
+  );
+
+  const handleCloseModal = useCallback(function closeModal() {
+    setSelectedCourse(null);
   }, []);
 
   function handleJoinClick() {
@@ -83,8 +110,14 @@ function HomePage({ onOpenLogin }) {
     });
   }
 
-  function handleCourseClick(courseId) {
-    navigate(`/course/view/${courseId}`);
+  function handleCourseClick(course) {
+    const isOwner = ownedIds.includes(String(course.id));
+
+    if (isOwner) {
+      navigate(`/course/view/${course.id}?mode=owner`);
+    } else {
+      setSelectedCourse(course);
+    }
   }
 
   function getVisibleCategories() {
@@ -153,7 +186,7 @@ function HomePage({ onOpenLogin }) {
         <h2 className={styles.coursesTitle}>{getSelectedCategoryTitle()}</h2>
 
         {filteredCourses.length === 0 ? (
-          <p className={styles.emptyMessage}>В этой категории пока нет опубликованных курсов</p>
+          <p className={styles.emptyMessage}>Курсов в данной категории нет.</p>
         ) : (
           <>
             <div className={styles.coursesGrid}>
@@ -164,7 +197,7 @@ function HomePage({ onOpenLogin }) {
                   <article
                     key={course.id}
                     className={styles.courseCard}
-                    onClick={() => handleCourseClick(course.id)}
+                    onClick={() => handleCourseClick(course)}
                     style={{ cursor: 'pointer' }}
                   >
                     <h3 className={styles.courseTitle}>{course.title}</h3>
@@ -194,6 +227,43 @@ function HomePage({ onOpenLogin }) {
   return (
     <div className={styles.homePage}>
       <section className={styles.hero}>
+        <img
+          src={bookIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorBook}`}
+        />
+        <img
+          src={capIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorCap}`}
+        />
+        <img
+          src={laptopIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorLaptop}`}
+        />
+        <img
+          src={certificateIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorCertificate}`}
+        />
+        <img
+          src={headsetIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorHeadset}`}
+        />
+        <img
+          src={booksIcon}
+          alt=""
+          aria-hidden="true"
+          className={`${styles.decor} ${styles.decorBooks}`}
+        />
+
         <div className={styles.heroContent}>
           <h1 className={styles.heroTitle}>Платформа для онлайн обучения все в одном.</h1>
           <p className={styles.heroSubtitle}>
@@ -283,6 +353,8 @@ function HomePage({ onOpenLogin }) {
       </section>
 
       <section className={styles.coursesSection}>{renderCoursesContent()}</section>
+
+      {selectedCourse && <CourseModal course={selectedCourse} onClose={handleCloseModal} />}
     </div>
   );
 }

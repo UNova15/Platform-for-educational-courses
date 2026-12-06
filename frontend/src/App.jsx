@@ -6,13 +6,15 @@ import Profile from './pages/Profile';
 import CourseStatistics from './pages/CourseStatistics';
 import CourseProgram from './pages/CourseProgram';
 import LessonPlayer from './pages/LessonPlayer';
+import TestViewPage from './pages/TestViewPage';
 import HomePage from './pages/HomePage/HomePage';
 import LoginModal from './components/modals/LoginModal/LoginModal';
 import RegistrationModal from './components/modals/RegistrationModal/RegistrationModal';
 import PasswordResetModal from './components/modals/PasswordResetModal/PasswordResetModal';
-import Container from './/components/layout/Container/Container';
 import CourseCreatePage from './pages/CourseCreatePage/CourseCreatePage';
 import CourseEditorPage from './pages/CourseEditorPage/CourseEditorPage';
+import LearningPage from './pages/LearningPage/LearningPage';
+import ModeSwitch from './pages/LearningPage/ModeSwitch';
 
 function App() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -61,9 +63,22 @@ function App() {
             <Route path="/" element={<HomePage onOpenLogin={handleOpenLoginModal} />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/stats" element={<CourseStatistics />} />
-            <Route path="/program" element={<CourseProgram />} />
-            <Route path="/lesson" element={<LessonPlayer />} />
+            <Route path="/course/view/:courseId" element={<CourseProgram />} />
+            <Route path="/lesson/:lessonId" element={<LessonPlayer />} />
+            <Route path="/test/:testId" element={<TestViewPage />} />
             <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
+            <Route
+              path="/lesson/:lessonId"
+              element={
+                <ModeSwitch owner={<LessonPlayer />} learner={<LearningPage kind="lesson" />} />
+              }
+            />
+            <Route
+              path="/test/:testId"
+              element={
+                <ModeSwitch owner={<TestViewPage />} learner={<LearningPage kind="test" />} />
+              }
+            />
           </Routes>
         </main>
 

@@ -420,3 +420,64 @@
     transform: translateY(0);
   }
 }
+
+.my-course-card {
+  box-sizing: border-box;
+  background: #fefefe;
+  border-radius: 35px;
+  box-shadow: 0 9px 4px 0 rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 13px 8px 0 rgba(0, 0, 0, 0.14);
+  }
+
+  .card-image {
+    transition: transform 0.35s ease;
+  }
+
+  &:hover .card-image {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-course-card,
+  .my-course-card .card-image {
+    transition: none;
+  }
+}
+.course-card {
+  background: #fefefe;
+  border-radius: 35px;
+  box-shadow: 0 9px 4px 0 rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 13px 8px 0 rgba(0, 0, 0, 0.14);
+  }
+
+  .card-image {
+    transition: transform 0.35s ease;
+  }
+
+  &:hover .card-image {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .course-card,
+  .course-card .card-image {
+    transition: none;
+  }
+}

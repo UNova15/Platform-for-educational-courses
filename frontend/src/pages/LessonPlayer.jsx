@@ -1,119 +1,280 @@
-import React, { useState } from 'react';
-import '../styles/LessonPlayer.scss';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { getViewCourse, getViewModule, getViewLesson, completeLesson } from '../api/courseViewApi';
+import styles from '../styles/LessonPlayer.module.scss';
+
+const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+
+const buildItems = (detail, isVisible) => {
+  const lessons = [...(detail?.lessons || [])]
+    .sort(byOrder)
+    .filter(isVisible)
+    .map((lesson, i) => ({ ...lesson, kind: 'lesson', number: i + 1 }));
+
+  const tests = [...(detail?.tests || [])]
+    .sort(byOrder)
+    .filter(isVisible)
+    .map((test, i) => ({ ...test, kind: 'test', number: i + 1 }));
+
+  return [...lessons, ...tests];
+};
 
 const LessonPlayer = () => {
-  const [testPassed, setTestPassed] = useState(false);
+  const { lessonId } = useParams();
+  const [searchParams] = useSearchParams();
+  const mode = searchParams.get('mode');
+  const courseId = searchParams.get('course');
+  const isOwner = mode === 'owner';
+  const navigate = useNavigate();
+
+  const [lessonState, setLessonState] = useState({ id: null, lesson: null, error: null });
+  const [course, setCourse] = useState(null);
+  const [doneIds, setDoneIds] = useState([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    getViewLesson(lessonId, mode)
+      .then((data) => {
+        if (!isCancelled) setLessonState({ id: lessonId, lesson: data, error: null });
+      })
+      .catch((err) => {
+        if (!isCancelled) {
+          setLessonState({
+            id: lessonId,
+            lesson: null,
+            error: err?.message || 'Не удалось загрузить урок',
+          });
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [lessonId, mode]);
+
+  useEffect(() => {
+    if (!courseId) return undefined;
+    let isCancelled = false;
+
+    const isVisible = (item) => isOwner || item.status !== 'DRAFT';
+
+    getViewCourse(courseId, mode)
+      .then(async (courseData) => {
+        const modules = [...(courseData?.modules || [])].sort(byOrder).filter(isVisible);
+        const details = await Promise.allSettled(modules.map((m) => getViewModule(m.id, mode)));
+        if (isCancelled) return;
+
+        setCourse({
+          title: courseData?.title,
+          modules: modules.map((m, i) => ({
+            id: m.id,
+            title: m.title,
+            items: details[i].status === 'fulfilled' ? buildItems(details[i].value, isVisible) : [],
+          })),
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [courseId, mode, isOwner]);
+
+  const isLoading = lessonState.id !== lessonId;
+  const { lesson, error } = lessonState;
+
+  const isDone = (item) => {
+    if (item?.completed || item?.passed) return true;
+    return item?.kind !== 'test' && doneIds.includes(String(item?.id));
+  };
+
+  const flatItems = course
+    ? course.modules.flatMap((m, mIndex) =>
+        m.items.map((item) => ({ ...item, moduleIndex: mIndex }))
+      )
+    : [];
+  const currentIndex = flatItems.findIndex(
+    (item) => item.kind === 'lesson' && String(item.id) === String(lessonId)
+  );
+  const prevItem = currentIndex > 0 ? flatItems[currentIndex - 1] : null;
+  const nextItem =
+    currentIndex >= 0 && currentIndex < flatItems.length - 1 ? flatItems[currentIndex + 1] : null;
+  const currentEntry = currentIndex >= 0 ? flatItems[currentIndex] : null;
+
+  const lessonItems = flatItems.filter((item) => item.kind === 'lesson');
+  const doneCount = lessonItems.filter(isDone).length;
+  const percent = lessonItems.length ? Math.round((doneCount / lessonItems.length) * 100) : 0;
+
+  const buildQuery = () => {
+    const params = new URLSearchParams();
+    if (mode) params.set('mode', mode);
+    if (courseId) params.set('course', courseId);
+    const query = params.toString();
+    return query ? `?${query}` : '';
+  };
+
+  const openItem = (item) => {
+    const path = item.kind === 'test' ? `/test/${item.id}` : `/lesson/${item.id}`;
+    navigate(`${path}${buildQuery()}`);
+  };
+
+  const goBack = () => {
+    if (courseId) {
+      navigate(`/course/view/${courseId}${mode ? `?mode=${mode}` : ''}`);
+    } else {
+      navigate(-1);
+    }
+  };
+
+  const handleComplete = async () => {
+    try {
+      setIsSaving(true);
+      setSaveError(null);
+      await completeLesson(lessonId);
+      setDoneIds((prev) => [...prev, String(lessonId)]);
+    } catch (err) {
+      setSaveError(err?.message || 'Не удалось сохранить прогресс');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const currentDone = Boolean(lesson?.completed) || doneIds.includes(String(lessonId));
+
+  let completeLabel = 'Завершить урок';
+  if (currentDone) completeLabel = 'Урок пройден ✓';
+  else if (isSaving) completeLabel = 'Сохранение...';
+
+  const currentModuleTitle = currentEntry
+    ? `Модуль ${currentEntry.moduleIndex + 1}. ${course.modules[currentEntry.moduleIndex].title}`
+    : '';
+
+  const pageTitle =
+    lesson && currentEntry ? `Урок ${currentEntry.number}. ${lesson.title}` : lesson?.title;
+
+  const prevLabel = prevItem?.kind === 'test' ? 'Предыдущий тест' : 'Предыдущий урок';
+  const nextLabel = nextItem?.kind === 'test' ? 'Перейти к тесту' : 'Следующий урок';
 
   return (
-    <div className="lesson-layout">
-      {/* Сайдбар */}
-      <aside className="lesson-sidebar">
-        <div className="sidebar-header">
-          <h3>Курс: Название курса</h3>
-          <p>Ваш прогресс: 25%</p>
-          <div className="progress-bar-bg">
-            <div className="progress-bar-fill" style={{ width: '25%' }}></div>
-          </div>
-        </div>
-
-        <div className="sidebar-module">
-          <p className="module-title">Модуль 1. Введение</p>
-          <div className="sidebar-lesson active">
-            <p>Урок 1. Теоретические основы</p>
-            <div className="sidebar-sub-items">
-              <span className="item completed">Проверочный тест ✓</span>
-              <span className="item">Пройден</span>
-            </div>
-          </div>
-          <div className="sidebar-lesson next">
-            <p>Следующий урок &gt;</p>
-          </div>
-        </div>
-      </aside>
-
-      {/* Основной контент */}
-      <main className="lesson-main">
-        <div className="lesson-top">
-          <span className="breadcrumb">Модуль 1. Введение</span>
-          <button className="btn-back-small">Назад</button>
-        </div>
-
-        <h1 className="lesson-title">Урок 1. Теоретические основы</h1>
-
-        {!testPassed ? (
-          <>
-            <div className="theory-block">
-              <h4>1.1 Заголовок раздела</h4>
-              <p>
-                Здесь какой то текст Здесь какой то текст Здесь какой то текст Здесь какой то текст
-                Здесь какой то текст Здесь какой то текст Здесь какой то текст...
-              </p>
-              <h4>1.2 Заголовок раздела</h4>
-              <p>
-                Здесь какой то текст Здесь какой то текст Здесь какой то текст Здесь какой то
-                текст...
-              </p>
-            </div>
-
-            <div className="lesson-nav">
-              <button className="btn-outline">Предыдущий урок</button>
-              <button className="btn-primary" onClick={() => setTestPassed(true)}>
-                Следующий урок
-              </button>
-            </div>
-
-            <div className="test-block">
-              <h3>Проверочный тест</h3>
-              <p className="test-sub">Здесь какой то заголовок урока</p>
-
-              <p className="question-text">Какой из пунктов ключевой?</p>
-              <div className="options">
-                <label>
-                  <input type="radio" name="q1" /> пупу
-                </label>
-                <label>
-                  <input type="radio" name="q1" /> пупу
-                </label>
-                <label>
-                  <input type="radio" name="q1" /> пупу
-                </label>
+    <div className={styles.layout}>
+      {course && (
+        <aside className={styles.sidebar}>
+          <h3 className={styles.sidebarTitle}>Курс: {course.title}</h3>
+          {!isOwner && (
+            <>
+              <p className={styles.sidebarText}>Ваш прогресс: {percent}%</p>
+              <div className={styles.progressBg}>
+                <div className={styles.progressFill} style={{ width: `${percent}%` }} />
               </div>
-              <div className="test-footer">
-                <button className="btn-outline">Ответить</button>
-                <span className="attempts">Предыдущая попытка</span>
+            </>
+          )}
+
+          <div className={styles.sidebarBody}>
+            {course.modules.map((m, mIndex) => (
+              <div key={m.id} className={styles.sidebarModule}>
+                <p className={styles.moduleTitle}>
+                  Модуль {mIndex + 1}. {m.title}
+                </p>
+                {m.items.map((item) => {
+                  const done = isDone(item);
+                  const isActive = item.kind === 'lesson' && String(item.id) === String(lessonId);
+                  const label = item.kind === 'test' ? 'Тест' : 'Урок';
+                  return (
+                    <button
+                      key={`${item.kind}-${item.id}`}
+                      type="button"
+                      className={
+                        isActive
+                          ? `${styles.sidebarLesson} ${styles.sidebarLessonActive}`
+                          : styles.sidebarLesson
+                      }
+                      onClick={() => openItem(item)}
+                    >
+                      <span className={styles.lessonText}>
+                        <span className={styles.lessonName}>
+                          {label} {item.number}. {item.title}
+                        </span>
+                        {done && !isOwner && <span className={styles.lessonDone}>Пройден</span>}
+                      </span>
+                      {done && !isOwner && (
+                        <svg
+                          className={styles.check}
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="5 12 10 17 19 7" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
+
+      <main className={styles.main}>
+        <div className={styles.top}>
+          <span className={styles.breadcrumb}>{currentModuleTitle}</span>
+          <button type="button" className={styles.backButton} onClick={goBack}>
+            Назад
+          </button>
+        </div>
+
+        {isLoading && <p className={styles.message}>Загрузка...</p>}
+        {!isLoading && error && <p className={styles.error}>{error}</p>}
+
+        {!isLoading && lesson && (
+          <>
+            <h1 className={styles.title}>{pageTitle}</h1>
+
+            <div className={styles.theory}>{lesson.content || 'В уроке пока нет содержимого.'}</div>
+
+            {saveError && <p className={styles.error}>{saveError}</p>}
+
+            <div className={styles.nav}>
+              <button
+                type="button"
+                className={styles.navButton}
+                disabled={!prevItem}
+                onClick={() => prevItem && openItem(prevItem)}
+              >
+                {prevLabel}
+              </button>
+
+              <div className={styles.actions}>
+                {!isOwner && (
+                  <button
+                    type="button"
+                    className={styles.completeButton}
+                    disabled={isSaving || currentDone}
+                    onClick={handleComplete}
+                  >
+                    {completeLabel}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.navButton}
+                  disabled={!nextItem}
+                  onClick={() => nextItem && openItem(nextItem)}
+                >
+                  {nextLabel}
+                </button>
               </div>
             </div>
           </>
-        ) : (
-          <div className="success-screen">
-            <div className="success-icon">✓</div>
-            <h2>Тест успешно пройден!</h2>
-            <p>
-              Вы закрепили материал урока «Теоретические основы». Продолжайте обучение — переходите
-              к следующему уроку.
-            </p>
-            <div className="success-buttons">
-              <button className="btn-outline" onClick={() => setTestPassed(false)}>
-                Вернуться к уроку
-              </button>
-              <button className="btn-primary">Следующий урок &rarr;</button>
-            </div>
-          </div>
         )}
-
-        <div className="next-step-banner">
-          <div>
-            <h4>Ещё один шаг в обучении</h4>
-            <p>К материалам этого урока можно вернуться в любой момент.</p>
-          </div>
-          <div className="banner-progress">
-            <span>Прогресс курса</span>
-            <span>25%</span>
-            <div className="progress-bar-bg">
-              <div className="progress-bar-fill" style={{ width: '25%' }}></div>
-            </div>
-          </div>
-        </div>
       </main>
     </div>
   );
