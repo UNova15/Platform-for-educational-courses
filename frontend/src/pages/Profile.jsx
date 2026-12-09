@@ -8,6 +8,7 @@ import {
   publishCourse,
   archiveCourse,
 } from '../api/profileApi';
+import { loadCourseStats } from '../api/progressApi';
 
 const EMPTY_COURSE_MESSAGE =
   'Курс не может быть опубликован, так как он пустой. Добавьте в него хотя бы один модуль и урок перед публикацией.';
@@ -20,6 +21,7 @@ const Profile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionId, setActionId] = useState(null);
+  const [courseStats, setCourseStats] = useState({});
   const [modalData, setModalData] = useState({
     isOpen: false,
     title: '',
@@ -85,6 +87,26 @@ const Profile = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (learningCourses.length === 0) return undefined;
+    let isCancelled = false;
+
+    Promise.all(
+      learningCourses.map((c) =>
+        loadCourseStats(c.id)
+          .then((s) => [c.id, s])
+          .catch(() => [c.id, null])
+      )
+    ).then((entries) => {
+      if (isCancelled) return;
+      setCourseStats(Object.fromEntries(entries.filter(([, s]) => s)));
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [learningCourses]);
+
   const openOwnerCourse = (courseId) => navigate(`/course/view/${courseId}?mode=owner`);
   const openLearningCourse = (courseId) => navigate(`/course/view/${courseId}`);
 
@@ -136,11 +158,63 @@ const Profile = () => {
   const publishedCourses = ownedCourses.filter((c) => c.status === 'PUBLISHED');
   const draftCourses = ownedCourses.filter((c) => c.status === 'DRAFT' || !c.status);
 
+  const isCourseCompleted = (courseId) => {
+    const s = courseStats[courseId];
+    return Boolean(s) && s.total > 0 && s.done >= s.total;
+  };
+
+  const activeCourses = learningCourses.filter((c) => !isCourseCompleted(c.id));
+  const completedCourses = learningCourses.filter((c) => isCourseCompleted(c.id));
+
+  const statsList = Object.values(courseStats);
+
   const stats = {
-    newCourses: learningCourses.length,
-    completedCourses: 0,
+    newCourses: activeCourses.length,
+    completedLessons: statsList.reduce((sum, s) => sum + s.done, 0),
+    totalLessons: statsList.reduce((sum, s) => sum + s.total, 0),
     certificates: 0,
     achievements: 0,
+  };
+
+  const renderLearningCard = (course) => {
+    const completed = isCourseCompleted(course.id);
+    const progress = courseStats[course.id]?.percent ?? course.progress ?? 0;
+
+    return (
+      <div
+        key={course.id}
+        className="course-card"
+        role="button"
+        tabIndex={0}
+        style={{ cursor: 'pointer' }}
+        onClick={() => openLearningCourse(course.id)}
+        onKeyDown={(e) => handleCardKeyDown(e, () => openLearningCourse(course.id))}
+      >
+        <div className="course-image-placeholder" />
+        <div className="course-info">
+          <div className="course-title">{course.title}</div>
+          <div className="progress-container">
+            <div className="progress-header">
+              <span>Прогресс</span>
+              <span>{progress}%</span>
+            </div>
+            <div className="progress-bar-bg">
+              <div className="progress-bar-fill" style={{ width: `${progress}%` }} />
+            </div>
+            <button
+              type="button"
+              className="btn-continue-small"
+              onClick={(e) => {
+                e.stopPropagation();
+                openLearningCourse(course.id);
+              }}
+            >
+              {completed ? 'Открыть' : 'Продолжить'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -160,8 +234,8 @@ const Profile = () => {
             </div>
             <div className="stat-card">
               <span className="stat-label">Пройдено уроков</span>
-              <span className="stat-value">{stats.completedCourses}</span>
-              <span className="stat-sub">из 0</span>
+              <span className="stat-value">{stats.completedLessons}</span>
+              <span className="stat-sub">из {stats.totalLessons}</span>
             </div>
             <div className="stat-card">
               <span className="stat-label">Сертификаты</span>
@@ -222,51 +296,20 @@ const Profile = () => {
 
         {!isLoading && (
           <>
-            {learningCourses.length > 0 && (
+            {activeCourses.length > 0 && (
               <>
                 <h2 className="section-title">Продолжить обучение</h2>
                 <div className="courses-grid" style={{ marginBottom: '40px' }}>
-                  {learningCourses.map((course) => {
-                    const progress = course.progress || 0;
-                    return (
-                      <div
-                        key={course.id}
-                        className="course-card"
-                        role="button"
-                        tabIndex={0}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => openLearningCourse(course.id)}
-                        onKeyDown={(e) => handleCardKeyDown(e, () => openLearningCourse(course.id))}
-                      >
-                        <div className="course-image-placeholder" />
-                        <div className="course-info">
-                          <div className="course-title">{course.title}</div>
-                          <div className="progress-container">
-                            <div className="progress-header">
-                              <span>Прогресс</span>
-                              <span>{progress}%</span>
-                            </div>
-                            <div className="progress-bar-bg">
-                              <div
-                                className="progress-bar-fill"
-                                style={{ width: `${progress}%` }}
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              className="btn-continue-small"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openLearningCourse(course.id);
-                              }}
-                            >
-                              Продолжить
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {activeCourses.map(renderLearningCard)}
+                </div>
+              </>
+            )}
+
+            {completedCourses.length > 0 && (
+              <>
+                <h2 className="section-title">Завершённые курсы</h2>
+                <div className="courses-grid" style={{ marginBottom: '40px' }}>
+                  {completedCourses.map(renderLearningCard)}
                 </div>
               </>
             )}

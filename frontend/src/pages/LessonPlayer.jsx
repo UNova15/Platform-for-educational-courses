@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getViewCourse, getViewModule, getViewLesson, completeLesson } from '../api/courseViewApi';
+import { getModuleProgress } from '../api/learningApi';
 import LessonTest from '../components/LessonTest/LessonTest';
 import styles from '../styles/LessonPlayer.module.scss';
 
@@ -32,6 +33,8 @@ const LessonPlayer = () => {
   const [lessonState, setLessonState] = useState({ id: null, lesson: null, error: null });
   const [course, setCourse] = useState(null);
   const [doneIds, setDoneIds] = useState([]);
+  const [doneTestIds, setDoneTestIds] = useState([]);
+  const [serverDone, setServerDone] = useState({ lessons: [], tests: [] });
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
 
@@ -68,7 +71,23 @@ const LessonPlayer = () => {
       .then(async (courseData) => {
         const modules = [...(courseData?.modules || [])].sort(byOrder).filter(isVisible);
         const details = await Promise.allSettled(modules.map((m) => getViewModule(m.id, mode)));
+        const progressResults = isOwner
+          ? []
+          : await Promise.allSettled(modules.map((m) => getModuleProgress(m.id)));
         if (isCancelled) return;
+
+        const lessonsDone = [];
+        const testsDone = [];
+        progressResults.forEach((r) => {
+          if (r.status !== 'fulfilled') return;
+          (r.value?.completedLessons || []).forEach((l) => {
+            lessonsDone.push(String(l.lessonId ?? l.id));
+          });
+          (r.value?.completedTests || []).forEach((t) => {
+            testsDone.push(String(t.testId ?? t.id));
+          });
+        });
+        setServerDone({ lessons: lessonsDone, tests: testsDone });
 
         setCourse({
           title: courseData?.title,
@@ -91,7 +110,11 @@ const LessonPlayer = () => {
 
   const isDone = (item) => {
     if (item?.completed || item?.passed) return true;
-    return item?.kind !== 'test' && doneIds.includes(String(item?.id));
+    const id = String(item?.id);
+    if (item?.kind === 'test') {
+      return serverDone.tests.includes(id) || doneTestIds.includes(id);
+    }
+    return serverDone.lessons.includes(id) || doneIds.includes(id);
   };
 
   const flatItems = course
@@ -147,7 +170,10 @@ const LessonPlayer = () => {
     }
   };
 
-  const currentDone = Boolean(lesson?.completed) || doneIds.includes(String(lessonId));
+  const currentDone =
+    Boolean(lesson?.completed) ||
+    doneIds.includes(String(lessonId)) ||
+    serverDone.lessons.includes(String(lessonId));
 
   let completeLabel = 'Завершить урок';
   if (currentDone) completeLabel = 'Урок пройден ✓';
@@ -252,6 +278,7 @@ const LessonPlayer = () => {
               onBack={prevItem ? () => openItem(prevItem) : null}
               nextLabel={nextLabel}
               onNext={nextItem ? () => openItem(nextItem) : null}
+              onFinished={() => setDoneTestIds((prev) => [...prev, String(testId)])}
             />
           </>
         )}

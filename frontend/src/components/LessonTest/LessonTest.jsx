@@ -26,7 +26,7 @@ function normalize(test) {
 
 const isMultiple = (question) => question.options.filter((o) => o.isCorrect).length > 1;
 
-export default function LessonTest({ testId, title, backLabel, onBack, nextLabel, onNext }) {
+export default function LessonTest({ testId, title, backLabel, onBack, nextLabel, onNext, onFinished }) {
   const [phase, setPhase] = useState('loading');
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -102,6 +102,7 @@ export default function LessonTest({ testId, title, backLabel, onBack, nextLabel
       const response = await submitTestAttempt(testId, payload);
       setScore(response?.score ?? null);
       setPhase('result');
+      if (onFinished) onFinished();
     } catch (err) {
       setError(err?.backendMessage || err?.message || 'Не удалось завершить попытку.');
     } finally {
