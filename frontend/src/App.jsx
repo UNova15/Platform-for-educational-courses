@@ -65,7 +65,6 @@ function App() {
             <Route path="/stats" element={<CourseStatistics />} />
             <Route path="/course/view/:courseId" element={<CourseProgram />} />
             <Route path="/lesson/:lessonId" element={<LessonPlayer />} />
-            <Route path="/test/:testId" element={<TestViewPage />} />
             <Route path="/course/edit/:courseId" element={<CourseEditorPage />} />
             <Route
               path="/lesson/:lessonId"
@@ -76,7 +75,7 @@ function App() {
             <Route
               path="/test/:testId"
               element={
-                <ModeSwitch owner={<TestViewPage />} learner={<LearningPage kind="test" />} />
+                <ModeSwitch owner={<TestViewPage />} learner={<LessonPlayer kind="test" />} />
               }
             />
           </Routes>

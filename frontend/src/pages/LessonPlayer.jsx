@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getViewCourse, getViewModule, getViewLesson, completeLesson } from '../api/courseViewApi';
+import LessonTest from '../components/LessonTest/LessonTest';
 import styles from '../styles/LessonPlayer.module.scss';
 
 const byOrder = (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
@@ -20,7 +21,8 @@ const buildItems = (detail, isVisible) => {
 };
 
 const LessonPlayer = () => {
-  const { lessonId } = useParams();
+  const { lessonId, testId } = useParams();
+  const isTestPage = Boolean(testId);
   const [searchParams] = useSearchParams();
   const mode = searchParams.get('mode');
   const courseId = searchParams.get('course');
@@ -34,6 +36,7 @@ const LessonPlayer = () => {
   const [saveError, setSaveError] = useState(null);
 
   useEffect(() => {
+    if (!lessonId) return undefined;
     let isCancelled = false;
 
     getViewLesson(lessonId, mode)
@@ -96,8 +99,10 @@ const LessonPlayer = () => {
         m.items.map((item) => ({ ...item, moduleIndex: mIndex }))
       )
     : [];
+  const currentKind = isTestPage ? 'test' : 'lesson';
+  const currentId = isTestPage ? testId : lessonId;
   const currentIndex = flatItems.findIndex(
-    (item) => item.kind === 'lesson' && String(item.id) === String(lessonId)
+    (item) => item.kind === currentKind && String(item.id) === String(currentId)
   );
   const prevItem = currentIndex > 0 ? flatItems[currentIndex - 1] : null;
   const nextItem =
@@ -152,11 +157,16 @@ const LessonPlayer = () => {
     ? `Модуль ${currentEntry.moduleIndex + 1}. ${course.modules[currentEntry.moduleIndex].title}`
     : '';
 
-  const pageTitle =
-    lesson && currentEntry ? `Урок ${currentEntry.number}. ${lesson.title}` : lesson?.title;
+  let pageTitle = lesson?.title;
+  if (isTestPage) {
+    pageTitle = currentEntry ? `Тест ${currentEntry.number}. ${currentEntry.title}` : 'Тест';
+  } else if (lesson && currentEntry) {
+    pageTitle = `Урок ${currentEntry.number}. ${lesson.title}`;
+  }
 
   const prevLabel = prevItem?.kind === 'test' ? 'Предыдущий тест' : 'Предыдущий урок';
   const nextLabel = nextItem?.kind === 'test' ? 'Перейти к тесту' : 'Следующий урок';
+  const backToLabel = prevItem?.kind === 'test' ? 'Предыдущий тест' : 'Вернуться к уроку';
 
   return (
     <div className={styles.layout}>
@@ -231,10 +241,25 @@ const LessonPlayer = () => {
           </button>
         </div>
 
-        {isLoading && <p className={styles.message}>Загрузка...</p>}
-        {!isLoading && error && <p className={styles.error}>{error}</p>}
+        {isTestPage && (
+          <>
+            <h1 className={styles.title}>{pageTitle}</h1>
+            <LessonTest
+              key={testId}
+              testId={testId}
+              title={currentEntry?.title}
+              backLabel={backToLabel}
+              onBack={prevItem ? () => openItem(prevItem) : null}
+              nextLabel={nextLabel}
+              onNext={nextItem ? () => openItem(nextItem) : null}
+            />
+          </>
+        )}
 
-        {!isLoading && lesson && (
+        {!isTestPage && isLoading && <p className={styles.message}>Загрузка...</p>}
+        {!isTestPage && !isLoading && error && <p className={styles.error}>{error}</p>}
+
+        {!isTestPage && !isLoading && lesson && (
           <>
             <h1 className={styles.title}>{pageTitle}</h1>
 
