@@ -26,7 +26,15 @@ function normalize(test) {
 
 const isMultiple = (question) => question.options.filter((o) => o.isCorrect).length > 1;
 
-export default function LessonTest({ testId, title, backLabel, onBack, nextLabel, onNext, onFinished }) {
+export default function LessonTest({
+  testId,
+  title,
+  backLabel,
+  onBack,
+  nextLabel,
+  onNext,
+  onFinished,
+}) {
   const [phase, setPhase] = useState('loading');
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
@@ -170,9 +178,7 @@ export default function LessonTest({ testId, title, backLabel, onBack, nextLabel
           })}
         </div>
 
-        {isMultiple(question) && (
-          <p className={styles.muted}>Можно выбрать несколько вариантов.</p>
-        )}
+        {isMultiple(question) && <p className={styles.muted}>Можно выбрать несколько вариантов.</p>}
         {error && <p className={styles.error}>{error}</p>}
 
         <div className={styles.runNav}>
@@ -199,7 +205,8 @@ export default function LessonTest({ testId, title, backLabel, onBack, nextLabel
             {questions.map((q, i) => {
               let cls = styles.dot;
               if (i === index) cls = `${styles.dot} ${styles.dotCurrent}`;
-              else if ((answers[q.id] || []).length > 0) cls = `${styles.dot} ${styles.dotAnswered}`;
+              else if ((answers[q.id] || []).length > 0)
+                cls = `${styles.dot} ${styles.dotAnswered}`;
               return (
                 <button key={q.id} type="button" className={cls} onClick={() => setIndex(i)}>
                   {i + 1}
@@ -207,7 +214,12 @@ export default function LessonTest({ testId, title, backLabel, onBack, nextLabel
               );
             })}
           </div>
-          <button type="button" className={styles.primaryBtn} disabled={busy} onClick={handleFinish}>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            disabled={busy}
+            onClick={handleFinish}
+          >
             {busy ? 'Отправка...' : 'Завершить попытку'}
           </button>
         </div>
