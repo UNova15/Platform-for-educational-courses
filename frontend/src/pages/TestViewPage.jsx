@@ -25,7 +25,9 @@ const TestViewPage = () => {
         if (!isCancelled) setTest(data);
       })
       .catch((err) => {
-        if (!isCancelled) setError(err?.message || 'Не удалось загрузить тест');
+        if (!isCancelled) {
+          setError(err?.backendMessage || err?.message || 'Не удалось загрузить тест');
+        }
       })
       .finally(() => {
         if (!isCancelled) setIsLoading(false);
@@ -65,7 +67,7 @@ const TestViewPage = () => {
       {questions.map((question, qIndex) => (
         <div key={question.id ?? qIndex} className={styles.card}>
           <h2 className={styles.question}>
-            {qIndex + 1}. {question.title || question.text}
+            {qIndex + 1}. {question.question ?? question.title ?? question.text}
           </h2>
           <ul className={styles.options}>
             {[...(question.options || [])].sort(byOrder).map((option, oIndex) => (
@@ -73,7 +75,7 @@ const TestViewPage = () => {
                 key={option.id ?? oIndex}
                 className={isOwner && option.isCorrect ? styles.optionCorrect : styles.option}
               >
-                {option.text}
+                {option.option ?? option.text}
               </li>
             ))}
           </ul>
