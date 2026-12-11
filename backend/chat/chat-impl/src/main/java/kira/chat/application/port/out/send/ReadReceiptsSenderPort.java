@@ -6,5 +6,5 @@ import kira.chat.domain.marker.User;
 import kira.chat.domain.message.Message;
 
 public interface ReadReceiptsSenderPort {
-    void sendReadReceipt(Id<User> senderId, Id<Chat> chatId, Id<Message> upToMessageId);
+    void sendReadReceipt(Id<User> recipientId, Id<User> readerId, Id<Chat> chatId, Id<Message> upToMessageId);
 }

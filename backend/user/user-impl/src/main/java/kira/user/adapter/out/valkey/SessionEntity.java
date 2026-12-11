@@ -1,7 +1,8 @@
-package kira.user.adapter.out.cache;
+package kira.user.adapter.out.valkey;
+
+import kira.user.domain.code.valueobject.DelaySteps;
 
 import java.time.Instant;
-import kira.user.domain.code.valueobject.DelaySteps;
 
 public record SessionEntity(
         String username,
