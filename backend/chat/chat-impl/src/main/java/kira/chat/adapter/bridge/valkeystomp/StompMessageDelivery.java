@@ -1,11 +1,10 @@
 package kira.chat.adapter.bridge.valkeystomp;
 
+import java.time.Instant;
 import kira.chat.adapter.contracts.ChatMessageEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
-
-import java.time.Instant;
 
 @Component
 @RequiredArgsConstructor
