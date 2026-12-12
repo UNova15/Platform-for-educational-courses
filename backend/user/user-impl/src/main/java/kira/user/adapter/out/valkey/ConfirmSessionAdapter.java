@@ -1,4 +1,4 @@
-package kira.user.adapter.out.cache;
+package kira.user.adapter.out.valkey;
 
 import java.time.Duration;
 import java.time.Instant;

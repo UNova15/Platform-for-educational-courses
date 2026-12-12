@@ -1,4 +1,4 @@
-package kira.user.adapter.out.cache;
+package kira.user.adapter.out.valkey;
 
 import kira.user.domain.code.ConfirmationSession;
 import kira.user.domain.code.valueobject.Code;

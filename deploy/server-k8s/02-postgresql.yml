@@ -16,7 +16,6 @@ spec:
       containers:
         - name: kira-postgresql
           image: postgres:17
-          imagePullPolicy: Always
           ports:
             - containerPort: 5432
           env:
@@ -25,7 +24,6 @@ spec:
                 secretKeyRef:
                   name: secret-data
                   key: DB_USER
-
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -36,20 +34,26 @@ spec:
                 configMapKeyRef:
                   name: config
                   key: DB_NAME
-          envFrom:
-            - configMapRef:
-                name: config
-
+          readinessProbe:
+            exec:
+              command: [ "sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"" ]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
           volumeMounts:
-            - mountPath: /var/lib/postgresql/data
-              name: pgdata
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
 
   volumeClaimTemplates:
     - metadata:
         name: pgdata
       spec:
-        accessModes:
-          - ReadWriteOnce
+        accessModes: [ "ReadWriteOnce" ]
         resources:
           requests:
             storage: 5Gi

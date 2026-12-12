@@ -23,7 +23,7 @@ public class MessagePersistenceAdapter implements MessageSavePort, MessageExists
     }
 
     @Override
-    public boolean isExistsMessageByIdAndChatId(Id<Chat> messageId, Id<Message> chatId) {
+    public boolean isExistsMessageInChat(Id<Chat> chatId, Id<Message> messageId) {
         return repository.existsByIdAndChatId(messageId.value(), chatId.value());
     }
 

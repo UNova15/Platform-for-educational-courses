@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kira-valkey
+spec:
+  serviceName: valkey-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kira-valkey
+  template:
+    metadata:
+      labels:
+        app: kira-valkey
+    spec:
+      containers:
+        - name: kira-valkey
+          image: valkey/valkey:9.2.0
+          command: [ "sh", "-c", "exec valkey-server --requirepass \"$CACHE_PASSWORD\"" ]
+          imagePullPolicy: Always
+          env:
+            - name: CACHE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: secret-data
+                  key: CACHE_PASSWORD
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: secret-data
+                  key: CACHE_PASSWORD
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command: [ "valkey-cli", "ping" ]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+
+          volumeMounts:
+            - mountPath: /data
+              name: valkeydata
+
+  volumeClaimTemplates:
+    - metadata:
+        name: valkeydata
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi

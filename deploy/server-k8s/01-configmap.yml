@@ -10,3 +10,9 @@ data:
   DB_NAME: "kira_db"
   DB_HOST: "database"
   DB_PORT: "5432"
+
+  EMAIL_PORT: "587"
+  EMAIL_HOST: "smtp.gmail.com"
+
+  CACHE_HOST: "valkey-service"
+  CACHE_PORT: "6379"

@@ -58,7 +58,7 @@ public class MessageQueryService implements MessageQueries {
     }
 
     private void checkAccess(Id<Chat> chatId, Id<Message> messageId, Id<User> userId) {
-        boolean isMessageRelationshipToChat = messageExistsPort.isExistsMessageByIdAndChatId(chatId, messageId);
+        boolean isMessageRelationshipToChat = messageExistsPort.isExistsMessageInChat(chatId, messageId);
 
         if (!isMessageRelationshipToChat) {
             throw new ResourceAccessDeniedException(ChatAggregateType.MESSAGE, userId, messageId);

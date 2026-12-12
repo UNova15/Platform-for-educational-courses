@@ -29,15 +29,15 @@ public class ReadMessageService implements ReadMessagesUseCase {
                 // защита от переборов id
                 .orElseThrow(() -> new ResourceAccessDeniedException(ChatAggregateType.CHAT, readerId, chatId));
 
-        Id<User> counterpartId = chat.counterpartOf(readerId);
+        Id<User> recipientId = chat.counterpartOf(readerId);
 
-        boolean isExists = messageExistsPort.isExistsMessageByIdAndChatId(chatId, upToMessageId);
+        boolean isExists = messageExistsPort.isExistsMessageInChat(chatId, upToMessageId);
         if (!isExists) {
             // защита от переборов id
             throw new ResourceAccessDeniedException(ChatAggregateType.MESSAGE, readerId, upToMessageId);
         }
 
         markMessageReadPort.markIncomingMessagesReadThrough(chatId, readerId, upToMessageId);
-        readReceiptsSenderPort.sendReadReceipt(counterpartId, chatId, upToMessageId);
+        readReceiptsSenderPort.sendReadReceipt(recipientId, readerId, chatId, upToMessageId);
     }
 }

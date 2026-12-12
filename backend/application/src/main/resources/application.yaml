@@ -20,7 +20,7 @@ server:
   servlet:
     context-path: /api
 
-#logging:
-#  structured:
-#    format:
-#      console: ecs
+logging:
+  structured:
+    format:
+      console: ecs
