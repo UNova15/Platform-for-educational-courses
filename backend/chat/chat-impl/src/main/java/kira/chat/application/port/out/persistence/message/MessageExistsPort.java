@@ -6,5 +6,5 @@ import kira.chat.domain.message.Message;
 
 public interface MessageExistsPort {
 
-    boolean isExistsMessageByIdAndChatId(Id<Chat> messageId, Id<Message> chatId);
+    boolean isExistsMessageInChat(Id<Chat> messageId, Id<Message> chatId);
 }

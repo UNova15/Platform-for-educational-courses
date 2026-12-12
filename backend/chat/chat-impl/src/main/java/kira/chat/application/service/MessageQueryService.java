@@ -4,8 +4,6 @@ import common.adapter.CursorFactory;
 import common.adapter.CursorResponse;
 import common.application.exception.ResourceAccessDeniedException;
 import common.domain.entity.Id;
-import java.util.Comparator;
-import java.util.List;
 import kira.chat.application.port.in.query.MessagePaginatedRequest;
 import kira.chat.application.port.in.query.MessageQueries;
 import kira.chat.application.port.in.query.MessagesPaginatedResponse;
@@ -18,6 +16,9 @@ import kira.chat.domain.marker.User;
 import kira.chat.domain.message.Message;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Comparator;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -58,7 +59,7 @@ public class MessageQueryService implements MessageQueries {
     }
 
     private void checkAccess(Id<Chat> chatId, Id<Message> messageId, Id<User> userId) {
-        boolean isMessageRelationshipToChat = messageExistsPort.isExistsMessageByIdAndChatId(chatId, messageId);
+        boolean isMessageRelationshipToChat = messageExistsPort.isExistsMessageInChat(chatId, messageId);
 
         if (!isMessageRelationshipToChat) {
             throw new ResourceAccessDeniedException(ChatAggregateType.MESSAGE, userId, messageId);
