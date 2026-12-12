@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {Client} from '@stomp/stompjs';
-
-const WS_URL = process.env.WS_URL ?? 'ws://localhost/api/handshake';
 
 const DEST = {
     started: process.env.CHAT_STARTED_DEST ?? '/user/queue/chat/started',
@@ -11,6 +10,33 @@ const DEST = {
 };
 
 const SUBSCRIPTIONS = Object.values(DEST);
+
+const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS ?? 10_000);
+const EVENT_TIMEOUT_MS = Number(process.env.EVENT_TIMEOUT_MS ?? 10_000);
+
+// Simple broker может не подтверждать обработку SUBSCRIBE отдельным STOMP receipt.
+// Даём ему немного времени перед отправкой команд.
+const SUBSCRIPTION_SETTLE_MS = Number(process.env.SUBSCRIPTION_SETTLE_MS ?? 500);
+
+// Короткое окно, чтобы обнаружить дублирующую доставку одного события.
+const DUPLICATE_CHECK_MS = Number(process.env.DUPLICATE_CHECK_MS ?? 300);
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function requiredEnv(name) {
+    const value = process.env[name]?.trim();
+    assert.ok(value, `Не задана переменная окружения ${name}`);
+    return value;
+}
+
+function positiveEnv(name, fallback) {
+    const value = Number(process.env[name] ?? fallback);
+    assert.ok(
+        Number.isSafeInteger(value) && value > 0,
+        `${name} должен быть положительным целым числом`,
+    );
+    return value;
+}
 
 function parseBody(rawBody) {
     if (typeof rawBody !== 'string') {
@@ -24,6 +50,15 @@ function parseBody(rawBody) {
     }
 }
 
+function asPositiveId(value) {
+    if (value === null || value === undefined || value === '') {
+        return null;
+    }
+
+    const id = Number(value);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 class Inbox {
     #events = [];
     #waiters = [];
@@ -31,9 +66,9 @@ class Inbox {
     push(destination, frame) {
         const event = {
             destination,
-            body: parseBody(frame.body),
-            headers: frame.headers ?? {},
-            rawBody: frame.body,
+            body: parseBody(frame?.body),
+            headers: frame?.headers ?? {},
+            rawBody: frame?.body,
         };
 
         const waiterIndex = this.#waiters.findIndex(
@@ -52,7 +87,7 @@ class Inbox {
         this.#events.push(event);
     }
 
-    waitFor(destination, predicate = () => true, timeoutMs = 5000) {
+    waitFor(destination, predicate = () => true, timeoutMs = EVENT_TIMEOUT_MS) {
         const eventIndex = this.#events.findIndex(
             event =>
                 event.destination === destination &&
@@ -69,18 +104,28 @@ class Inbox {
                 predicate,
                 resolve,
                 reject,
-                timer: setTimeout(() => {
-                    this.#waiters = this.#waiters.filter(item => item !== waiter);
-                    reject(new Error(`Timeout waiting for ${destination}`));
-                }, timeoutMs),
+                timer: undefined,
             };
+
+            waiter.timer = setTimeout(() => {
+                this.#waiters = this.#waiters.filter(item => item !== waiter);
+                reject(new Error(`Timeout waiting for ${destination}`));
+            }, timeoutMs);
 
             this.#waiters.push(waiter);
         });
     }
+
+    count(destination, predicate = () => true) {
+        return this.#events.filter(
+            event =>
+                event.destination === destination &&
+                predicate(event.body, event),
+        ).length;
+    }
 }
 
-async function connect(name, jwt) {
+async function connect(name, jwt, brokerURL) {
     assert.ok(jwt, `Не задан JWT для ${name}`);
 
     const inbox = new Inbox();
@@ -90,26 +135,26 @@ async function connect(name, jwt) {
 
     const connectedPromise = new Promise((resolve, reject) => {
         connectionTimer = setTimeout(() => {
-            reject(new Error(`[${name}] Timeout connecting to ${WS_URL}`));
-        }, 10000);
+            reject(new Error(`[${name}] Timeout connecting to ${brokerURL}`));
+        }, CONNECT_TIMEOUT_MS);
 
         client = new Client({
-            brokerURL: WS_URL,
+            brokerURL,
             connectHeaders: {Auth: jwt},
             reconnectDelay: 0,
-            connectionTimeout: 10000,
+            connectionTimeout: CONNECT_TIMEOUT_MS,
 
             onConnect: () => {
                 connected = true;
                 clearTimeout(connectionTimer);
 
-                // Это несколько STOMP SUBSCRIBE-фреймов по одному WebSocket-соединению.
+                // Это отдельные SUBSCRIBE-фреймы в рамках одного STOMP-соединения.
                 for (const destination of SUBSCRIPTIONS) {
                     client.subscribe(destination, frame => inbox.push(destination, frame));
                 }
 
                 console.log(`[${name}] connected`);
-                resolve({client, inbox});
+                resolve({client, inbox, brokerURL});
             },
 
             onStompError: frame => {
@@ -125,9 +170,12 @@ async function connect(name, jwt) {
                     return;
                 }
 
-                // Протокольная STOMP-ошибка, отдельно от прикладных сообщений
-                // на /user/queue/chat/errors.
-                inbox.push(DEST.errors, {body: errorBody, headers: frame.headers});
+                // STOMP ERROR — это не то же самое, что прикладное сообщение
+                // на /user/queue/chat/errors, но сохраняем его в том же Inbox.
+                inbox.push(DEST.errors, {
+                    body: errorBody,
+                    headers: frame.headers ?? {},
+                });
             },
 
             onWebSocketError: () => {
@@ -140,9 +188,13 @@ async function connect(name, jwt) {
             onWebSocketClose: event => {
                 if (!connected) {
                     clearTimeout(connectionTimer);
-                    reject(new Error(`[${name}] WebSocket closed before STOMP CONNECTED (${event.code})`));
+                    reject(
+                        new Error(
+                            `[${name}] WebSocket closed before STOMP CONNECTED (${event?.code})`,
+                        ),
+                    );
                 } else {
-                    console.log(`[${name}] closed (${event.code})`);
+                    console.log(`[${name}] closed (${event?.code})`);
                 }
             },
         });
@@ -169,159 +221,290 @@ function publishJson(client, destination, body) {
 
 function extractChatId(body) {
     const value = body?.chatId ?? body?.data?.chatId ?? body?.id;
-    const chatId = Number(value);
+    const chatId = asPositiveId(value);
 
-    assert.ok(Number.isSafeInteger(chatId) && chatId > 0, `Не найден chatId в ответе: ${JSON.stringify(body)}`);
+    assert.ok(
+        chatId,
+        `Не найден chatId в ответе: ${JSON.stringify(body)}`,
+    );
+
     return chatId;
 }
 
 function extractMessageId(body) {
-    const value = body?.messageId ?? body?.id;
-    const messageId = Number(value);
+    const value =
+        body?.messageId ??
+        body?.id ??
+        body?.data?.messageId ??
+        body?.data?.id;
+
+    const messageId = asPositiveId(value);
 
     assert.ok(
-        Number.isSafeInteger(messageId) && messageId > 0,
+        messageId,
         `Не найден messageId в сообщении: ${JSON.stringify(body)}`,
     );
+
     return messageId;
 }
 
-async function startChat(client, inbox, recipientId, courseId) {
-    const responsePromise = inbox.waitFor(
+async function startChat(connection, recipientId, courseId) {
+    const responsePromise = connection.inbox.waitFor(
         DEST.started,
-        body => {
-            try {
-                extractChatId(body);
-                return true;
-            } catch {
-                return false;
-            }
-        },
+        body =>
+            asPositiveId(body?.chatId ?? body?.data?.chatId ?? body?.id) !== null,
     );
 
-    publishJson(client, '/app/chat/start', {recipientId, courseId});
+    publishJson(connection.client, '/app/chat/start', {recipientId, courseId});
 
     return extractChatId((await responsePromise).body);
 }
 
-async function expectError(client, inbox, destination, body, description) {
-    const errorPromise = inbox.waitFor(DEST.errors);
-    publishJson(client, destination, body);
+async function sendMessageAndCheck({
+                                       sender,
+                                       recipient,
+                                       senderId,
+                                       chatId,
+                                       text,
+                                       direction,
+                                   }) {
+    const matchesMessage = body =>
+        asPositiveId(body?.chatId) === chatId &&
+        body?.text === text;
 
-    const error = await errorPromise;
-    console.log(`[negative] ${description}:`, error.rawBody);
-    return error;
-}
-
-const connectedClients = [];
-
-try {
-    const studentId = Number(process.env.STUDENT_ID ?? 2);
-    const teacherId = Number(process.env.TEACHER_ID ?? 1);
-    const courseId = Number(process.env.COURSE_ID ?? 1);
-
-    const student = await connect('student', process.env.STUDENT_JWT);
-    connectedClients.push(student);
-
-    const teacher = await connect('teacher', process.env.TEACHER_JWT);
-    connectedClients.push(teacher);
-
-    // Создание чата. Ответ ожидается только инициатором.
-    const chatId = await startChat(student.client, student.inbox, teacherId, courseId);
-    console.log(`[test] started chat ${chatId}`);
-
-    // Повторный start должен вернуть тот же чат, а не создать дубликат.
-    const chatIdAgain = await startChat(student.client, student.inbox, teacherId, courseId);
-    assert.equal(chatIdAgain, chatId, 'Повторный start создал другой чат');
-    console.log('[test] start is idempotent');
-
-    // Оба ожидания регистрируем до отправки, чтобы не пропустить быстрый ответ.
-    const uniqueText = `ws-test-${Date.now()}`;
-
-    const teacherMessagePromise = teacher.inbox.waitFor(
+    // Оба ожидания регистрируются до SEND, чтобы не пропустить быструю доставку.
+    const recipientMessagePromise = recipient.inbox.waitFor(
         DEST.messages,
-        body => body?.chatId === chatId && body?.text === uniqueText,
+        matchesMessage,
+    );
+    const senderEchoPromise = sender.inbox.waitFor(
+        DEST.messages,
+        matchesMessage,
     );
 
-    const studentEchoPromise = student.inbox.waitFor(
-        DEST.messages,
-        body => body?.chatId === chatId && body?.text === uniqueText,
-    );
+    publishJson(sender.client, `/app/chat/${chatId}/send`, {text});
 
-    publishJson(student.client, `/app/chat/${chatId}/send`, {text: uniqueText});
-
-    const [teacherEvent, studentEvent] = await Promise.all([
-        teacherMessagePromise,
-        studentEchoPromise,
+    const [recipientEvent, senderEvent] = await Promise.all([
+        recipientMessagePromise,
+        senderEchoPromise,
     ]);
 
-    const receivedMessage = teacherEvent.body;
-    const senderCopy = studentEvent.body;
-    const messageId = extractMessageId(receivedMessage);
+    const messageId = extractMessageId(recipientEvent.body);
 
-    assert.equal(receivedMessage.senderId, studentId);
-    assert.equal(senderCopy.id ?? senderCopy.messageId, messageId);
+    assert.equal(asPositiveId(recipientEvent.body.chatId), chatId);
+    assert.equal(asPositiveId(recipientEvent.body.senderId), senderId);
+    assert.equal(extractMessageId(senderEvent.body), messageId);
+    assert.equal(asPositiveId(senderEvent.body.senderId), senderId);
 
-    console.log(`[test] message ${messageId} delivered to sender and recipient`);
+    // Проверяем, что одно событие не пришло повторно, например по локальному
+    // и Valkey-пути одновременно.
+    await sleep(DUPLICATE_CHECK_MS);
 
-    // Преподаватель прочитал сообщение студента.
-    const receiptPromise = student.inbox.waitFor(
+    assert.equal(
+        recipient.inbox.count(DEST.messages, matchesMessage),
+        0,
+        `[${direction}] получатель получил дубликат сообщения ${messageId}`,
+    );
+    assert.equal(
+        sender.inbox.count(DEST.messages, matchesMessage),
+        0,
+        `[${direction}] отправитель получил дубликат сообщения ${messageId}`,
+    );
+
+    console.log(`[test] ${direction}: message ${messageId} delivered`);
+
+    return messageId;
+}
+
+async function markReadAndCheck({
+                                    reader,
+                                    messageOwner,
+                                    readerId,
+                                    chatId,
+                                    messageId,
+                                    direction,
+                                }) {
+    const matchesReceipt = body =>
+        asPositiveId(body?.chatId) === chatId &&
+        asPositiveId(body?.upToMessageId) === messageId;
+
+    const receiptPromise = messageOwner.inbox.waitFor(
         DEST.readReceipts,
-        body =>
-            body?.chatId === chatId &&
-            body?.upToMessageId === messageId,
+        matchesReceipt,
     );
 
     publishJson(
-        teacher.client,
+        reader.client,
         `/app/chat/${chatId}/messages/read`,
         {upToMessageId: messageId},
     );
 
     const receipt = await receiptPromise;
-    console.log('[test] read receipt received:', receipt.body);
 
-    // Отрицательные проверки требуют, чтобы backend отправлял ошибки
-    // на /user/queue/chat/errors (например, через @MessageExceptionHandler).
-    if (process.env.RUN_NEGATIVE_TESTS === '1') {
-        await expectError(
-            student.client,
-            student.inbox,
-            `/app/chat/${chatId}/send`,
-            {},
-            'пустой запрос на отправку',
+    assert.equal(asPositiveId(receipt.body.chatId), chatId);
+    assert.equal(asPositiveId(receipt.body.upToMessageId), messageId);
+    assert.equal(
+        asPositiveId(receipt.body.readerId),
+        readerId,
+        `[${direction}] неверный readerId в read receipt`,
+    );
+
+    await sleep(DUPLICATE_CHECK_MS);
+
+    assert.equal(
+        messageOwner.inbox.count(DEST.readReceipts, matchesReceipt),
+        0,
+        `[${direction}] получатель получил дубликат read receipt`,
+    );
+    assert.equal(
+        reader.inbox.count(DEST.readReceipts, matchesReceipt),
+        0,
+        `[${direction}] read receipt ошибочно доставлен самому читателю`,
+    );
+
+    console.log(`[test] ${direction}: read receipt routed correctly`);
+}
+
+async function expectError(connection, destination, body, description) {
+    const errorPromise = connection.inbox.waitFor(DEST.errors);
+
+    publishJson(connection.client, destination, body);
+
+    await errorPromise;
+    console.log(`[negative] ${description}: error received`);
+}
+
+async function main() {
+    const connectedClients = [];
+
+    try {
+        const replicaAUrl = requiredEnv('REPLICA_A_WS_URL');
+        const replicaBUrl = requiredEnv('REPLICA_B_WS_URL');
+
+        assert.notEqual(
+            replicaAUrl,
+            replicaBUrl,
+            'REPLICA_A_WS_URL и REPLICA_B_WS_URL должны быть разными',
         );
 
-        const unknownChatId = Number(process.env.UNKNOWN_CHAT_ID ?? 999999999);
+        const studentId = positiveEnv('STUDENT_ID', 2);
+        const teacherId = positiveEnv('TEACHER_ID', 1);
+        const courseId = positiveEnv('COURSE_ID', 1);
 
-        await expectError(
-            student.client,
-            student.inbox,
-            `/app/chat/${unknownChatId}/send`,
-            {text: 'unknown chat test'},
-            'несуществующий чат',
+        assert.notEqual(studentId, teacherId, 'STUDENT_ID и TEACHER_ID должны различаться');
+
+        console.log('[test] student will connect to replica A');
+        const student = await connect(
+            'student@replica-A',
+            process.env.STUDENT_JWT,
+            replicaAUrl,
         );
+        connectedClients.push(student);
 
-        if (process.env.OTHER_JWT) {
-            const other = await connect('other-user', process.env.OTHER_JWT);
-            connectedClients.push(other);
+        console.log('[test] teacher will connect to replica B');
+        const teacher = await connect(
+            'teacher@replica-B',
+            process.env.TEACHER_JWT,
+            replicaBUrl,
+        );
+        connectedClients.push(teacher);
+
+        await sleep(SUBSCRIPTION_SETTLE_MS);
+
+        const chatId = await startChat(student, teacherId, courseId);
+        console.log(`[test] started chat ${chatId}`);
+
+        const chatIdAgain = await startChat(student, teacherId, courseId);
+        assert.equal(chatIdAgain, chatId, 'Повторный start создал другой чат');
+        console.log('[test] start is idempotent');
+
+        const runId = randomUUID();
+
+        // A -> B: сообщение студента должно попасть преподавателю на другой реплике.
+        const studentMessageId = await sendMessageAndCheck({
+            sender: student,
+            recipient: teacher,
+            senderId: studentId,
+            chatId,
+            text: `ws-multi-replica-${runId}-student-to-teacher`,
+            direction: 'replica A -> replica B',
+        });
+
+        // Преподаватель читает сообщение; receipt должен вернуться студенту на A.
+        await markReadAndCheck({
+            reader: teacher,
+            messageOwner: student,
+            readerId: teacherId,
+            chatId,
+            messageId: studentMessageId,
+            direction: 'receipt replica B -> replica A',
+        });
+
+        // B -> A: проверяем обратное направление доставки сообщений.
+        const teacherMessageId = await sendMessageAndCheck({
+            sender: teacher,
+            recipient: student,
+            senderId: teacherId,
+            chatId,
+            text: `ws-multi-replica-${runId}-teacher-to-student`,
+            direction: 'replica B -> replica A',
+        });
+
+        // Студент читает сообщение; receipt должен вернуться преподавателю на B.
+        await markReadAndCheck({
+            reader: student,
+            messageOwner: teacher,
+            readerId: studentId,
+            chatId,
+            messageId: teacherMessageId,
+            direction: 'receipt replica A -> replica B',
+        });
+
+        if (process.env.RUN_NEGATIVE_TESTS === '1') {
+            await expectError(
+                student,
+                `/app/chat/${chatId}/send`,
+                {},
+                'пустой запрос на отправку',
+            );
+
+            const unknownChatId = positiveEnv('UNKNOWN_CHAT_ID', 999_999_999);
 
             await expectError(
-                other.client,
-                other.inbox,
-                `/app/chat/${chatId}/send`,
-                {text: 'unauthorized participant test'},
-                'пользователь, не являющийся участником чата',
+                student,
+                `/app/chat/${unknownChatId}/send`,
+                {text: 'unknown chat test'},
+                'несуществующий чат',
             );
-        }
-    }
 
-    console.log('[test] all enabled checks passed');
-} catch (error) {
+            if (process.env.OTHER_JWT) {
+                const other = await connect(
+                    'other-user@replica-B',
+                    process.env.OTHER_JWT,
+                    replicaBUrl,
+                );
+                connectedClients.push(other);
+
+                await sleep(SUBSCRIPTION_SETTLE_MS);
+
+                await expectError(
+                    other,
+                    `/app/chat/${chatId}/send`,
+                    {text: 'unauthorized participant test'},
+                    'пользователь, не являющийся участником чата',
+                );
+            }
+        }
+
+        console.log('[test] all enabled multi-replica checks passed');
+    } finally {
+        await Promise.allSettled(
+            connectedClients.map(({client}) => client.deactivate()),
+        );
+    }
+}
+
+main().catch(error => {
     console.error('[test] FAILED:', error);
     process.exitCode = 1;
-} finally {
-    await Promise.all(
-        connectedClients.map(({client}) => client.deactivate()),
-    );
-}
+});

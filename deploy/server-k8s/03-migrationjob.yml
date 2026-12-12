@@ -13,8 +13,8 @@ spec:
             - "-url=jdbc:postgresql://$(DB_HOST):$(DB_PORT)/$(DB_NAME)"
             - "-user=$(DB_USER)"
             - "-password=$(DB_PASSWORD)"
-            - "-schemas=auth"
-            - "-locations=filesystem:/flyway/sql/auth"
+            - "-schemas=account"
+            - "-locations=filesystem:/flyway/sql/account"
             - "migrate"
 
           env:
@@ -51,6 +51,24 @@ spec:
             - "-password=$(DB_PASSWORD)"
             - "-schemas=progress"
             - "-locations=filesystem:/flyway/sql/progress"
+            - "migrate"
+
+          env:
+          envFrom:
+            - configMapRef:
+                name: config
+            - secretRef:
+                name: secret-data
+
+        - name: migrate-chat
+          image: ghcr.io/unova15/kira-migrations:v1
+          imagePullPolicy: IfNotPresent
+          args:
+            - "-url=jdbc:postgresql://$(DB_HOST):$(DB_PORT)/$(DB_NAME)"
+            - "-user=$(DB_USER)"
+            - "-password=$(DB_PASSWORD)"
+            - "-schemas=chat"
+            - "-locations=filesystem:/flyway/sql/chat"
             - "migrate"
 
           env:

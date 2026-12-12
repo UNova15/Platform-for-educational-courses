@@ -30,6 +30,8 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/handshake")
                         .permitAll()
+                        .requestMatchers("/actuator/health/readiness", "/actuator/health/liveness")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
